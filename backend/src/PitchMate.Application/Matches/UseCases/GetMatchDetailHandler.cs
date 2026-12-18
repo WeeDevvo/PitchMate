@@ -82,13 +82,63 @@ public sealed class GetMatchDetailHandler
             HasStoredResponse: response is not null,
             MarkedDays: response?.MarkedDays.Select(day => day.Instant).ToList() ?? []);
 
+        bool isOrganiser = MatchAuthorization.RequireOrganiser(acting).IsSuccess;
+
         // Guest availability can only be marked, and only matters, while availability is being
         // gathered; every other read keeps its fixed round-trip count.
         IReadOnlyList<GuestAvailabilityView> guestAvailability =
-            projection.State == MatchState.GatheringAvailability
-            && MatchAuthorization.RequireOrganiser(acting).IsSuccess
+            projection.State == MatchState.GatheringAvailability && isOrganiser
                 ? await ReadGuestAvailabilityAsync(projection, cancellationToken)
                 : [];
+
+        ParticipantView? callerParticipant =
+            projection.Participants.FirstOrDefault(p => p.SquadMembershipId == acting.Id);
+
+        MatchCostView? costView = null;
+        MatchPaymentSummaryView? paymentSummary = null;
+        bool? callerIsPaid = null;
+        DateTimeOffset? callerPaidAt = null;
+        IReadOnlyList<ParticipantView> participants;
+
+        if (projection.TotalCost is { } totalCost)
+        {
+            int paidCount = projection.Participants.Count(p => p.IsPaid == true);
+            MatchCostSummary summary = MatchCostSummary.Compute(
+                totalCost,
+                projection.Currency,
+                projection.PaymentNotes,
+                projection.Participants.Count,
+                paidCount);
+
+            costView = new MatchCostView(
+                summary.TotalCost,
+                summary.Currency,
+                summary.PerPlayerShare,
+                summary.PaymentNotes);
+
+            paymentSummary = isOrganiser
+                ? new MatchPaymentSummaryView(
+                    summary.CollectedAmount,
+                    summary.OutstandingAmount,
+                    summary.PaidCount,
+                    summary.UnpaidCount)
+                : null;
+
+            if (callerParticipant is not null)
+            {
+                callerIsPaid = callerParticipant.IsPaid ?? false;
+                callerPaidAt = callerIsPaid == true ? callerParticipant.PaidAt : null;
+            }
+
+            // Plain members never receive other players' payment status (UK GDPR data minimisation).
+            participants = isOrganiser
+                ? [.. projection.Participants.Select(p => p with { IsPaid = p.IsPaid ?? false })]
+                : [.. projection.Participants.Select(p => p with { IsPaid = null, PaidAt = null })];
+        }
+        else
+        {
+            participants = [.. projection.Participants.Select(p => p with { IsPaid = null, PaidAt = null })];
+        }
 
         return MatchDetailResult.Ok(new MatchDetail(
             projection.MatchId,
@@ -97,14 +147,18 @@ public sealed class GetMatchDetailHandler
             projection.Location,
             projection.CandidateDays,
             projection.ConfirmedDay,
-            projection.Participants.Count,
-            projection.Participants,
-            projection.Participants.Any(p => p.SquadMembershipId == acting.Id),
+            participants.Count,
+            participants,
+            callerParticipant is not null,
             callerAvailability,
             projection.RecordedResult,
             projection.StartedAt,
             projection.CompletedAt,
-            guestAvailability));
+            guestAvailability,
+            costView,
+            paymentSummary,
+            callerIsPaid,
+            callerPaidAt));
     }
 
     /// <summary>

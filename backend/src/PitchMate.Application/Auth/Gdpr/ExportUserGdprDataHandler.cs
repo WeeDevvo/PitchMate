@@ -64,6 +64,7 @@ public sealed class ExportUserGdprDataHandler(
         var squadExports = new List<UserGdprSquadMembership>(userMemberships.Count);
         var matchExports = new List<UserGdprMatchRecord>();
         var availabilityExports = new List<UserGdprAvailabilityRecord>();
+        var payments = new List<UserGdprPaymentRecord>();
 
         int totalMatchesPlayed = 0;
         int wins = 0;
@@ -193,6 +194,24 @@ public sealed class ExportUserGdprDataHandler(
                     goalsForMatch,
                     ownGoalsForMatch,
                     keeperMinutesForMatch));
+
+                if (match.TotalCost is { } totalCost)
+                {
+                    MatchCostSummary costSummary = MatchCostSummary.Compute(
+                        totalCost,
+                        match.Currency,
+                        match.PaymentNotes,
+                        match.Participants.Count,
+                        match.Participants.Count(p => p.IsPaid));
+
+                    string statusText = participant.IsPaid ? "Paid" : "Unpaid";
+                    payments.Add(new UserGdprPaymentRecord(
+                        participant.Id,
+                        $"Match cost share ({match.Location}) — {statusText} (in-app tracking)",
+                        costSummary.PerPlayerShare ?? 0m,
+                        match.Currency.ToString(),
+                        participant.PaidAt ?? match.ConfirmedDay?.Instant ?? match.CreatedAt));
+                }
             }
         }
 
@@ -239,7 +258,6 @@ public sealed class ExportUserGdprDataHandler(
             totalOwnGoals,
             totalCleanSheets,
             totalKeeperMinutes);
-        var payments = new List<UserGdprPaymentRecord>();
 
         var exportPackage = new UserGdprDataPackage(
             profile,

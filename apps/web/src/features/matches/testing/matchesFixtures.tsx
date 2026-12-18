@@ -100,6 +100,10 @@ export function wireMatchDetail(
     startedAt: null,
     completedAt: null,
     guestAvailability: [],
+    cost: null,
+    paymentSummary: null,
+    callerIsPaid: null,
+    callerPaidAt: null,
     ...overrides,
   };
 }
@@ -152,6 +156,10 @@ export function matchDetail(overrides: Partial<MatchDetail> = {}): MatchDetail {
     startedAtMs: null,
     completedAtMs: null,
     guestAvailability: [],
+    cost: null,
+    paymentSummary: null,
+    callerIsPaid: null,
+    callerPaidAtMs: null,
     ...overrides,
   };
 }
@@ -179,6 +187,8 @@ export function participants(count: number): MatchDetail['participants'] {
     displayName: `Player ${index + 1}`,
     isGuest: false,
     rosterPosition: index,
+    isPaid: null,
+    paidAtMs: null,
   }));
 }
 
@@ -287,6 +297,8 @@ export function fakeMatchesApi(overrides: Partial<MatchesApi> = {}): FakeMatches
     recordResult: async () => success(undefined),
     completeMatch: async () => success(undefined),
     cancelMatch: async () => success(undefined),
+    updateMatchCost: async () => success(undefined),
+    setParticipantPaymentStatus: async () => success(undefined),
     getLiveTracking: async () => success(false),
     getRunningScore: async () => success([]),
     getMatchEvents: async () => success([]),

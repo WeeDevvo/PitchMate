@@ -4,6 +4,7 @@
  */
 import { CANDIDATE_DAY_MAX_COUNT, LOCATION_MAX_LENGTH, type DraftProblem } from './matchDays';
 import type { RejectionReason } from './callOutcome';
+import { MATCH_COST_MAX, PAYMENT_NOTES_MAX_LENGTH, type CostInputProblem } from './matchCost';
 import {
   ROLL_MAX_PARTICIPANTS,
   ROLL_MIN_PARTICIPANTS,
@@ -584,4 +585,77 @@ export function changeScorerHeading(minute: number): string {
 
 export function goalCorrectedStatement(scorerName: string | null, teamName: string, ownGoal: boolean, minute: number): string {
   return `Fixed. ${goalLoggedStatement(scorerName, teamName, ownGoal, minute)}`;
+}
+
+/* Match cost & manual payment tracking --------------------------------------- */
+
+export const MATCH_COST_SECTION_LEGEND = 'Match cost (optional)';
+export const MATCH_COST_HEADING = 'Pitch cost & payments';
+export const MATCH_COST_FREE_HINT = 'Leave blank or enter 0 if the pitch is free.';
+export const MATCH_COST_LABEL = 'Total match cost';
+export const MATCH_COST_CURRENCY_LABEL = 'Currency';
+export const PAYMENT_NOTES_LABEL = 'Payment notes (optional)';
+export const PAYMENT_NOTES_HINT =
+  'Visible to squad members as plain text (e.g. bank transfer, Monzo, or Revolut details). Do not enter card numbers or PINs. No payments are processed in PitchMate.';
+export const ADD_COST_LABEL = 'Add pitch cost';
+export const EDIT_COST_LABEL = 'Edit cost';
+export const EDIT_COST_DIALOG_TITLE = 'Match cost';
+export const SAVE_COST_LABEL = 'Save cost';
+export const SAVING_COST_LABEL = 'Saving…';
+export const COST_TOTAL_LABEL = 'Total cost';
+export const COST_PER_PLAYER_LABEL = 'Per player';
+export const COST_SHARE_PENDING_STATEMENT = 'Calculated once players confirm';
+export const COST_YOUR_STATUS_LABEL = 'Your payment';
+export const COST_PAID_LABEL = 'Paid';
+export const COST_UNPAID_LABEL = 'Unpaid';
+export const COST_CHECKLIST_HEADING = 'Who has paid';
+export const COST_CHECKLIST_HINT =
+  'Only squad admins can see who has paid. Each toggle saves straight away and sends no payment requests.';
+export const COST_CHECKLIST_EMPTY_HINT =
+  'Payment tracking opens once players confirm their place in the match.';
+export const COST_CLEAR_RESET_TITLE = 'Clearing the cost will reset payment statuses';
+
+export const COST_PROBLEM_MESSAGES: Readonly<Record<CostInputProblem, string>> = {
+  'cost-invalid': 'Enter a valid amount using digits and an optional decimal point.',
+  'cost-negative': 'Match cost cannot be negative.',
+  'cost-too-high': `Match cost must be at most ${MATCH_COST_MAX.toLocaleString('en-GB')}.`,
+  'cost-precision': 'Use at most 2 decimal places.',
+  'notes-too-long': `Keep payment notes to ${PAYMENT_NOTES_MAX_LENGTH} characters or fewer.`,
+};
+
+export function perPlayerShareCaption(playerCount: number): string {
+  return playerCount === 1 ? '1 player' : `${playerCount} players`;
+}
+
+export function clearCostWarning(paidCount: number): string {
+  const players = paidCount === 1 ? '1 player is' : `${paidCount} players are`;
+  return `${players} currently marked as Paid. Saving a blank or zero cost will clear the notes and reset everyone to Unpaid.`;
+}
+
+export function paymentSummaryText(
+  collectedFormatted: string,
+  totalFormatted: string,
+  unpaidCount: number,
+  participantCount: number,
+): string {
+  if (participantCount === 0) {
+    return `${collectedFormatted} / ${totalFormatted} collected`;
+  }
+  if (unpaidCount === 0) {
+    return `${collectedFormatted} / ${totalFormatted} collected · All paid`;
+  }
+  const players = unpaidCount === 1 ? '1 player pending' : `${unpaidCount} players pending`;
+  return `${collectedFormatted} / ${totalFormatted} collected · ${players}`;
+}
+
+export function paymentProgressLabel(paidCount: number, totalCount: number): string {
+  return `${paidCount} of ${totalCount} players paid`;
+}
+
+export function paymentToggleLabel(playerName: string, isPaid: boolean): string {
+  return `${playerName}: ${isPaid ? COST_PAID_LABEL : COST_UNPAID_LABEL}`;
+}
+
+export function paymentAnnouncement(playerName: string, isPaid: boolean): string {
+  return `${playerName} marked as ${isPaid ? COST_PAID_LABEL : COST_UNPAID_LABEL}.`;
 }

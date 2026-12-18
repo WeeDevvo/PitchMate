@@ -33,10 +33,13 @@ internal static class MatchDetailReferenceOracle
             match.Location,
             [.. match.CandidateDays.Select(static day => day.Instant)],
             match.ConfirmedDay?.Instant,
-            [.. match.Participants.OrderBy(static participant => participant.RosterPosition).Select(participant => ViewOf(squad, participant))],
+            [.. match.Participants.OrderBy(static participant => participant.RosterPosition).Select(participant => ViewOf(squad, participant, match.TotalCost is not null))],
             match.RecordedResult is { } result ? new RecordedResultView(result.Fidelity, [.. result.TeamScores]) : null,
             match.State is MatchState.InProgress or MatchState.Completed ? match.StartedAt : null,
-            match.State == MatchState.Completed ? match.CompletedAt : null);
+            match.State == MatchState.Completed ? match.CompletedAt : null,
+            match.TotalCost,
+            match.Currency,
+            match.PaymentNotes);
     }
 
     /// <summary>The caller's availability the detail must report for one membership.</summary>
@@ -63,6 +66,9 @@ internal static class MatchDetailReferenceOracle
         Assert.Equal(expected.Participants, actual.Participants);
         Assert.Equal(expected.StartedAt, actual.StartedAt);
         Assert.Equal(expected.CompletedAt, actual.CompletedAt);
+        Assert.Equal(expected.TotalCost, actual.TotalCost);
+        Assert.Equal(expected.Currency, actual.Currency);
+        Assert.Equal(expected.PaymentNotes, actual.PaymentNotes);
         AssertResultAgrees(expected.RecordedResult, actual.RecordedResult);
     }
 
@@ -78,7 +84,8 @@ internal static class MatchDetailReferenceOracle
             expected,
             new MatchDetailProjection(
                 actual.MatchId, actual.SquadId, actual.State, actual.Location, actual.CandidateDays,
-                actual.ConfirmedDay, actual.Participants, actual.RecordedResult, actual.StartedAt, actual.CompletedAt));
+                actual.ConfirmedDay, actual.Participants, actual.RecordedResult, actual.StartedAt, actual.CompletedAt,
+                actual.Cost?.TotalCost, actual.Cost?.Currency ?? CurrencyCode.GBP, actual.Cost?.PaymentNotes));
 
         Assert.Equal(actual.Participants.Count, actual.ParticipantCount);
         Assert.Equal(expectedCaller.HasStoredResponse, actual.CallerAvailability.HasStoredResponse);
@@ -86,7 +93,7 @@ internal static class MatchDetailReferenceOracle
     }
 
     /// <summary>One participant view, its display name resolved by the Domain rule.</summary>
-    private static ParticipantView ViewOf(SeededMatchListDataset.SquadData squad, MatchParticipant participant)
+    private static ParticipantView ViewOf(SeededMatchListDataset.SquadData squad, MatchParticipant participant, bool hasCost)
     {
         SquadMembership? membership = squad.Memberships.SingleOrDefault(m => m.Id == participant.SquadMembershipId);
 
@@ -97,7 +104,9 @@ internal static class MatchDetailReferenceOracle
                 membershipResolved: membership is not null,
                 isAnonymised: membership?.DisplayNameNormalized is null),
             participant.IsGuest,
-            participant.RosterPosition);
+            participant.RosterPosition,
+            IsPaid: hasCost ? participant.IsPaid : null,
+            PaidAt: hasCost ? participant.PaidAt : null);
     }
 
     private static void AssertResultAgrees(RecordedResultView? expected, RecordedResultView? actual)

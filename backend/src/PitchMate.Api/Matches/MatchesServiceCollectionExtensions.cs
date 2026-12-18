@@ -77,5 +77,9 @@ public static class MatchesServiceCollectionExtensions
         services.AddScoped<RecordResultHandler>();
         services.AddScoped<CompleteMatchHandler>();
         services.AddScoped<CancelMatchHandler>();
+
+        // Optional in-app match cost and manual payment tracking.
+        services.AddScoped<UpdateMatchCostHandler>();
+        services.AddScoped<SetParticipantPaymentStatusHandler>();
     }
 }

@@ -120,6 +120,14 @@ export function isSquadFeature(candidate: unknown): candidate is SquadFeature {
   return isWireEnumName(SQUAD_FEATURE_NAMES, candidate);
 }
 
+export type CurrencyCode = Exclude<components['schemas']['CurrencyCode'], null>;
+
+export const CURRENCY_CODE_NAMES = ['GBP', 'EUR', 'USD'] as const satisfies WireEnumNames<CurrencyCode>;
+
+export function isCurrencyCode(candidate: unknown): candidate is CurrencyCode {
+  return isWireEnumName(CURRENCY_CODE_NAMES, candidate);
+}
+
 /** Compile-time proof that every list covers its whole generated union. */
 export const WIRE_ENUM_COVERAGE = {
   MatchState: {} satisfies UncoveredNames<MatchState, typeof MATCH_STATE_NAMES>,
@@ -132,4 +140,5 @@ export const WIRE_ENUM_COVERAGE = {
   EventKind: {} satisfies UncoveredNames<EventKind, typeof EVENT_KIND_NAMES>,
   EventOutcome: {} satisfies UncoveredNames<EventOutcome, typeof EVENT_OUTCOME_NAMES>,
   SquadFeature: {} satisfies UncoveredNames<SquadFeature, typeof SQUAD_FEATURE_NAMES>,
+  CurrencyCode: {} satisfies UncoveredNames<CurrencyCode, typeof CURRENCY_CODE_NAMES>,
 } as const;

@@ -198,6 +198,7 @@ public sealed class MatchStateIndependentMembersProperties : IClassFixture<AuthA
         type == typeof(string) ? "sample"
         : type == typeof(Guid) ? Guid.NewGuid()
         : type == typeof(int) ? random.Next(0, 20)
+        : type == typeof(decimal) ? Math.Round(random.Next(1, 100_000) / 100m, 2)
         : type == typeof(bool) ? random.Next(2) == 0
         : type == typeof(DateTimeOffset) ? DateTimeOffset.UnixEpoch.AddDays(random.Next(20_000))
         : type == typeof(MatchState) ? state

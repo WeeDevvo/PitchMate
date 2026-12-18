@@ -49,16 +49,20 @@ internal sealed class EfMatchDetailSource(PitchMateDbContext db) : IMatchDetailS
 
         MatchDetailRow header = rows[0];
         MatchState state = ToMatchState(header.State);
+        CurrencyCode currency = ToCurrencyCode(header.Currency);
+        bool hasCost = header.TotalCost is not null;
 
         List<ParticipantView> participants =
         [
             .. rows
                 .Where(static row => row.ParticipantMembershipId is not null)
-                .Select(static row => new ParticipantView(
+                .Select(row => new ParticipantView(
                     row.ParticipantMembershipId!.Value,
                     row.ParticipantDisplayName ?? SquadMembership.DisplayNamePlaceholder,
                     row.ParticipantIsGuest ?? false,
-                    row.ParticipantRosterPosition ?? 0)),
+                    row.ParticipantRosterPosition ?? 0,
+                    IsPaid: hasCost ? (row.ParticipantIsPaid ?? false) : null,
+                    PaidAt: hasCost ? row.ParticipantPaidAt : null)),
         ];
 
         RecordedResultView? recordedResult = header.RecordedResultJson is not null
@@ -75,7 +79,10 @@ internal sealed class EfMatchDetailSource(PitchMateDbContext db) : IMatchDetailS
             participants,
             recordedResult,
             state is MatchState.InProgress or MatchState.Completed ? header.StartedAt : null,
-            state == MatchState.Completed ? header.CompletedAt : null);
+            state == MatchState.Completed ? header.CompletedAt : null,
+            header.TotalCost,
+            currency,
+            header.PaymentNotes);
     }
 
     private static RecordedResultView ToRecordedResultView(MatchResult result) =>
@@ -86,6 +93,12 @@ internal sealed class EfMatchDetailSource(PitchMateDbContext db) : IMatchDetailS
             ? (MatchState)value
             : throw new InvalidOperationException(
                 $"A match row carried the lifecycle state value '{value}', which is not a defined {nameof(MatchState)}.");
+
+    private static CurrencyCode ToCurrencyCode(int value) =>
+        Enum.IsDefined(typeof(CurrencyCode), value)
+            ? (CurrencyCode)value
+            : throw new InvalidOperationException(
+                $"A match row carried the currency code value '{value}', which is not a defined {nameof(CurrencyCode)}.");
 
     /// <summary>Builds the statement, reading every table and column name from the EF model.</summary>
     private static string BuildSql(IModel model)
@@ -104,11 +117,16 @@ internal sealed class EfMatchDetailSource(PitchMateDbContext db) : IMatchDetailS
                     m."{{{match.Column(nameof(Match.ConfirmedDay))}}}"          AS confirmed_day,
                     m."{{{match.Column(nameof(Match.StartedAt))}}}"             AS started_at,
                     m."{{{match.Column(nameof(Match.CompletedAt))}}}"           AS completed_at,
+                    m."{{{match.Column(nameof(Match.TotalCost))}}}"             AS total_cost,
+                    m."{{{match.Column(nameof(Match.Currency))}}}"              AS currency,
+                    m."{{{match.Column(nameof(Match.PaymentNotes))}}}"          AS payment_notes,
                     m."{{{match.Column(nameof(Match.CandidateDays))}}}"::text   AS candidate_days_json,
                     m."{{{match.Column(nameof(Match.RecordedResult))}}}"::text  AS recorded_result_json,
                     p."{{{participant.Column(nameof(MatchParticipant.SquadMembershipId))}}}" AS participant_membership_id,
                     p."{{{participant.Column(nameof(MatchParticipant.IsGuest))}}}"           AS participant_is_guest,
                     p."{{{participant.Column(nameof(MatchParticipant.RosterPosition))}}}"    AS participant_roster_position,
+                    p."{{{participant.Column(nameof(MatchParticipant.IsPaid))}}}"            AS participant_is_paid,
+                    p."{{{participant.Column(nameof(MatchParticipant.PaidAt))}}}"            AS participant_paid_at,
                     CASE
                         WHEN p."{{{participant.Column(nameof(MatchParticipant.SquadMembershipId))}}}" IS NULL THEN NULL
                         WHEN sm."{{{membership.Column(nameof(SquadMembership.Id))}}}" IS NULL

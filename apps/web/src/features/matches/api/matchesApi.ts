@@ -18,6 +18,7 @@ import type {
 
 import { ok, type ParseResult } from '../../../wire';
 import { classifyOutcome, type RejectionReason } from '../lib/callOutcome';
+import type { CurrencyCode } from '../lib/wireEnums';
 import type { EventResult, TrackedEvent } from '../lib/liveTracking';
 import type { TeamScore } from '../lib/parse/matchDetail';
 import { parseBatchResult, parseEventLog, parseLiveTrackingEnabled, parseTeamScores } from '../lib/parse/liveTracking';
@@ -51,6 +52,16 @@ export interface CreateDraftCommand {
   readonly location: string;
   /** ISO-8601 instants. */
   readonly candidateDays: readonly string[];
+  readonly totalCost?: number | null;
+  readonly currency?: CurrencyCode;
+  readonly paymentNotes?: string | null;
+}
+
+/** The body of a match cost update or clear (`null` / `0` = free). */
+export interface UpdateMatchCostCommand {
+  readonly totalCost: number | null;
+  readonly currency?: CurrencyCode;
+  readonly paymentNotes?: string | null;
 }
 
 const SQUADS_PATH = '/squads';
@@ -77,6 +88,8 @@ const UNDO_START_PATH = '/matches/{matchId}/undo-start';
 const RESULT_PATH = '/matches/{matchId}/result';
 const COMPLETE_PATH = '/matches/{matchId}/complete';
 const CANCEL_PATH = '/matches/{matchId}/cancel';
+const MATCH_COST_PATH = '/matches/{matchId}/cost';
+const PARTICIPANT_PAYMENT_PATH = '/matches/{matchId}/participants/{membershipId}/payment';
 const FEATURES_PATH = '/squads/{squadId}/features';
 const EVENTS_PATH = '/matches/{matchId}/events';
 const RUNNING_SCORE_PATH = '/matches/{matchId}/running-score';
@@ -246,6 +259,21 @@ export interface MatchesApi {
   /** Cancel a match that has not started. */
   cancelMatch(matchId: string, signal?: AbortSignal): Promise<CallResult<void>>;
 
+  /** Update or clear the optional pitch cost configuration for a match. */
+  updateMatchCost(
+    matchId: string,
+    command: UpdateMatchCostCommand,
+    signal?: AbortSignal,
+  ): Promise<CallResult<void>>;
+
+  /** Manually toggle a match participant between paid and unpaid. */
+  setParticipantPaymentStatus(
+    matchId: string,
+    membershipId: string,
+    isPaid: boolean,
+    signal?: AbortSignal,
+  ): Promise<CallResult<void>>;
+
   /* Live tracking ------------------------------------------------------------ */
 
   /** Whether the squad has live match tracking on. Any active member may ask. */
@@ -341,6 +369,9 @@ export function createMatchesApi({ apiClient }: MatchesApiDependencies): Matches
         // The server mints the GUID v7 identity; a client-chosen one would not
         // make a retry idempotent, because the handler does not deduplicate.
         matchId: null,
+        totalCost: command.totalCost ?? null,
+        currency: command.currency ?? null,
+        paymentNotes: command.paymentNotes ?? null,
       };
 
       return call(
@@ -617,6 +648,38 @@ export function createMatchesApi({ apiClient }: MatchesApiDependencies): Matches
       return call(
         (callSignal): ClientCall<'CancelMatch'> =>
           apiClient.POST(CANCEL_PATH, { params: { path: { matchId } }, signal: callSignal }),
+        acceptNoValue,
+        signal,
+      );
+    },
+
+    updateMatchCost(matchId, command, signal) {
+      const body: Schemas['UpdateMatchCostRequest'] = {
+        totalCost: command.totalCost,
+        currency: command.currency ?? null,
+        paymentNotes: command.paymentNotes ?? null,
+      };
+      return call(
+        (callSignal): ClientCall<'UpdateMatchCost'> =>
+          apiClient.PUT(MATCH_COST_PATH, {
+            params: { path: { matchId } },
+            body,
+            signal: callSignal,
+          }),
+        acceptNoValue,
+        signal,
+      );
+    },
+
+    setParticipantPaymentStatus(matchId, membershipId, isPaid, signal) {
+      const body: Schemas['SetParticipantPaymentStatusRequest'] = { isPaid };
+      return call(
+        (callSignal): ClientCall<'SetParticipantPaymentStatus'> =>
+          apiClient.PUT(PARTICIPANT_PAYMENT_PATH, {
+            params: { path: { matchId, membershipId } },
+            body,
+            signal: callSignal,
+          }),
         acceptNoValue,
         signal,
       );

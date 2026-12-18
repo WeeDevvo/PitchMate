@@ -13,6 +13,7 @@ import {
   readBoolean,
   readCount,
   readInstantMs,
+  readNumber,
   readObject,
   readOptional,
   readProperty,
@@ -21,7 +22,14 @@ import {
   readWireEnumName,
   type ParseResult,
 } from '../../../../wire';
-import { isMatchState, isResultFidelity, type MatchState, type ResultFidelity } from '../wireEnums';
+import {
+  isCurrencyCode,
+  isMatchState,
+  isResultFidelity,
+  type CurrencyCode,
+  type MatchState,
+  type ResultFidelity,
+} from '../wireEnums';
 import { readInstantList } from './matchList';
 
 /** One participant of a confirmed match. */
@@ -30,6 +38,26 @@ export interface Participant {
   readonly displayName: string;
   readonly isGuest: boolean;
   readonly rosterPosition: number;
+  /** Organiser-only flag indicating payment status when the match has a cost; otherwise `null`. */
+  readonly isPaid: boolean | null;
+  /** Organiser-only timestamp when marked paid; otherwise `null`. */
+  readonly paidAtMs: number | null;
+}
+
+/** Public (squad-member visible) match cost breakdown. */
+export interface MatchCost {
+  readonly totalCost: number;
+  readonly currency: CurrencyCode;
+  readonly perPlayerShare: number | null;
+  readonly paymentNotes: string | null;
+}
+
+/** Organiser-only collected vs. outstanding summary. */
+export interface MatchPaymentSummary {
+  readonly collectedAmount: number;
+  readonly outstandingAmount: number;
+  readonly paidCount: number;
+  readonly unpaidCount: number;
 }
 
 /** What the caller has said about their own availability. */
@@ -76,6 +104,82 @@ export interface MatchDetail {
   readonly completedAtMs: number | null;
   /** What was marked for each active guest; empty unless the caller is an owner or admin. */
   readonly guestAvailability: readonly GuestAvailability[];
+  /** Match cost breakdown when the match has a pitch fee; otherwise `null`. */
+  readonly cost: MatchCost | null;
+  /** Organiser-only collected vs. outstanding summary; `null` for plain members and free matches. */
+  readonly paymentSummary: MatchPaymentSummary | null;
+  /** Whether the calling participant has been marked paid; `null` for non-participants and free matches. */
+  readonly callerIsPaid: boolean | null;
+  /** Timestamp when the calling participant was marked paid; otherwise `null`. */
+  readonly callerPaidAtMs: number | null;
+}
+
+function readAmount(value: unknown, label: string): ParseResult<number> {
+  const num = readNumber(value, label);
+  if (!num.ok) return num;
+  if (num.value < 0) return fail(`${label} is negative`);
+  return ok(num.value);
+}
+
+function parseMatchCost(value: unknown): ParseResult<MatchCost> {
+  const object = readObject(value, 'cost');
+  if (!object.ok) return object;
+  const source = object.value;
+
+  const totalCost = readAmount(readProperty(source, 'totalCost'), 'totalCost');
+  if (!totalCost.ok) return totalCost;
+
+  const currency = readWireEnumName(readProperty(source, 'currency'), 'currency', isCurrencyCode);
+  if (!currency.ok) return currency;
+
+  const perPlayerShare = readOptional(
+    readProperty(source, 'perPlayerShare'),
+    'perPlayerShare',
+    readAmount,
+  );
+  if (!perPlayerShare.ok) return perPlayerShare;
+
+  const paymentNotes = readOptional(
+    readProperty(source, 'paymentNotes'),
+    'paymentNotes',
+    readString,
+  );
+  if (!paymentNotes.ok) return paymentNotes;
+
+  return ok({
+    totalCost: totalCost.value,
+    currency: currency.value,
+    perPlayerShare: perPlayerShare.value,
+    paymentNotes: paymentNotes.value,
+  });
+}
+
+function parseMatchPaymentSummary(value: unknown): ParseResult<MatchPaymentSummary> {
+  const object = readObject(value, 'paymentSummary');
+  if (!object.ok) return object;
+  const source = object.value;
+
+  const collectedAmount = readAmount(readProperty(source, 'collectedAmount'), 'collectedAmount');
+  if (!collectedAmount.ok) return collectedAmount;
+
+  const outstandingAmount = readAmount(
+    readProperty(source, 'outstandingAmount'),
+    'outstandingAmount',
+  );
+  if (!outstandingAmount.ok) return outstandingAmount;
+
+  const paidCount = readCount(readProperty(source, 'paidCount'), 'paidCount');
+  if (!paidCount.ok) return paidCount;
+
+  const unpaidCount = readCount(readProperty(source, 'unpaidCount'), 'unpaidCount');
+  if (!unpaidCount.ok) return unpaidCount;
+
+  return ok({
+    collectedAmount: collectedAmount.value,
+    outstandingAmount: outstandingAmount.value,
+    paidCount: paidCount.value,
+    unpaidCount: unpaidCount.value,
+  });
 }
 
 function parseParticipant(value: unknown): ParseResult<Participant> {
@@ -101,11 +205,19 @@ function parseParticipant(value: unknown): ParseResult<Participant> {
   );
   if (!rosterPosition.ok) return rosterPosition;
 
+  const isPaid = readOptional(readProperty(source, 'isPaid'), 'isPaid', readBoolean);
+  if (!isPaid.ok) return isPaid;
+
+  const paidAt = readOptional(readProperty(source, 'paidAt'), 'paidAt', readInstantMs);
+  if (!paidAt.ok) return paidAt;
+
   return ok({
     membershipId: membershipId.value,
     displayName: displayName.value,
     isGuest: isGuest.value,
     rosterPosition: rosterPosition.value,
+    isPaid: isPaid.value,
+    paidAtMs: paidAt.value,
   });
 }
 
@@ -285,6 +397,30 @@ export function parseMatchDetail(body: unknown): ParseResult<MatchDetail> {
     guestAvailability.push(parsed.value);
   }
 
+  const cost = readOptional(readProperty(source, 'cost'), 'cost', parseMatchCost);
+  if (!cost.ok) return cost;
+
+  const paymentSummary = readOptional(
+    readProperty(source, 'paymentSummary'),
+    'paymentSummary',
+    parseMatchPaymentSummary,
+  );
+  if (!paymentSummary.ok) return paymentSummary;
+
+  const callerIsPaid = readOptional(
+    readProperty(source, 'callerIsPaid'),
+    'callerIsPaid',
+    readBoolean,
+  );
+  if (!callerIsPaid.ok) return callerIsPaid;
+
+  const callerPaidAt = readOptional(
+    readProperty(source, 'callerPaidAt'),
+    'callerPaidAt',
+    readInstantMs,
+  );
+  if (!callerPaidAt.ok) return callerPaidAt;
+
   return ok({
     matchId: matchId.value,
     squadId: squadId.value,
@@ -300,5 +436,9 @@ export function parseMatchDetail(body: unknown): ParseResult<MatchDetail> {
     startedAtMs: startedAt.value,
     completedAtMs: completedAt.value,
     guestAvailability,
+    cost: cost.value,
+    paymentSummary: paymentSummary.value,
+    callerIsPaid: callerIsPaid.value,
+    callerPaidAtMs: callerPaidAt.value,
   });
 }

@@ -53,6 +53,16 @@
   box-shadow: inset 0 0 0 1px var(--pm-border-subtle);
 }
 
+.pm-badge--paid {
+  background: var(--pm-result-win-subtle);
+  color: var(--pm-result-win-text);
+}
+
+.pm-badge--unpaid {
+  background: var(--pm-result-draw-subtle);
+  color: var(--pm-result-draw-text);
+}
+
 .pm-badge--count {
   min-width: 20px;
   height: 20px;
