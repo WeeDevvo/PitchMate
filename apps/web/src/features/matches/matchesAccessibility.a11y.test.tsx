@@ -133,8 +133,28 @@ describe.each(THEMES)('in the %s theme', (theme) => {
             confirmedDayMs: DAY_MS[0],
             participantCount: 1,
             participants: [
-              { membershipId: MATCH_ID, displayName: 'Alex', isGuest: true, rosterPosition: 0 },
+              {
+                membershipId: MATCH_ID,
+                displayName: 'Alex',
+                isGuest: true,
+                rosterPosition: 0,
+                isPaid: true,
+                paidAtMs: DAY_MS[0],
+              },
             ],
+            callerIsParticipant: true,
+            callerIsPaid: true,
+            cost: {
+              totalCost: 10,
+              currency: 'GBP',
+              perPlayerShare: 10,
+            },
+            paymentSummary: {
+              collectedAmount: 10,
+              outstandingAmount: 0,
+              paidCount: 1,
+              unpaidCount: 0,
+            },
           }),
         ),
     });
@@ -153,7 +173,14 @@ describe.each(THEMES)('in the %s theme', (theme) => {
             confirmedDayMs: DAY_MS[0],
             participantCount: 1,
             participants: [
-              { membershipId: MATCH_ID, displayName: 'Alex', isGuest: false, rosterPosition: 0 },
+              {
+                membershipId: MATCH_ID,
+                displayName: 'Alex',
+                isGuest: false,
+                rosterPosition: 0,
+                isPaid: null,
+                paidAtMs: null,
+              },
             ],
           }),
         ),

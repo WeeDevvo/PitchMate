@@ -33,6 +33,10 @@ internal sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
 {
     public void Configure(EntityTypeBuilder<Match> builder)
     {
+        builder.ToTable(table => table.HasCheckConstraint(
+            "ck_match_total_cost_positive",
+            "total_cost IS NULL OR total_cost > 0"));
+
         // Owning squad; not null (Requirement 1.1). No inverse navigation, and a match carries
         // rating-replay history, so the relationship never implicitly removes a match row — the
         // squad purge use case owns match deletion explicitly (mirrors the membership policy).
@@ -65,6 +69,15 @@ internal sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
 
         // The replay ordering key, or null before completion (Requirement 12.1, 12.4).
         builder.Property(match => match.CompletedAt);
+
+        // Optional pitch cost for in-app cost splitting (null = free match).
+        builder.Property(match => match.TotalCost)
+            .HasColumnType("numeric(10, 2)");
+
+        // Currency persisted as its stable enum numeric value (defaults to GBP).
+        builder.Property(match => match.Currency)
+            .IsRequired()
+            .HasDefaultValue(CurrencyCode.GBP);
 
         // Candidate days as a jsonb array of instants; distinctness is enforced by the aggregate
         // (Requirement 1.5, 16.3). Read/written through the backing field.

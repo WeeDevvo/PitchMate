@@ -568,6 +568,12 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("created_by");
 
+                    b.Property<int>("Currency")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("currency");
+
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
@@ -602,6 +608,10 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("state");
 
+                    b.Property<decimal?>("TotalCost")
+                        .HasColumnType("numeric(10, 2)")
+                        .HasColumnName("total_cost");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -622,7 +632,10 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
                     b.HasIndex("SquadId")
                         .HasDatabaseName("ix_match_squad_id");
 
-                    b.ToTable("match", (string)null);
+                    b.ToTable("match", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_match_total_cost_positive", "total_cost IS NULL OR total_cost > 0");
+                        });
                 });
 
             modelBuilder.Entity("PitchMate.Domain.Matches.MatchParticipant", b =>
@@ -657,9 +670,19 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_guest");
 
+                    b.Property<bool>("IsPaid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_paid");
+
                     b.Property<Guid>("MatchId")
                         .HasColumnType("uuid")
                         .HasColumnName("match_id");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
 
                     b.Property<int>("RosterPosition")
                         .HasColumnType("integer")

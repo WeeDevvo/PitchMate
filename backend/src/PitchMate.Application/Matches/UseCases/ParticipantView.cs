@@ -16,8 +16,12 @@ namespace PitchMate.Application.Matches.UseCases;
 /// <param name="DisplayName">The display name at time of play, or the placeholder for an anonymised membership.</param>
 /// <param name="IsGuest">Whether the participant was a guest when added.</param>
 /// <param name="RosterPosition">The non-negative position assigned at addition; unique within the match and never reassigned.</param>
+/// <param name="IsPaid">Organiser-only flag indicating whether the participant paid their share; <see langword="null"/> for plain members and free matches.</param>
+/// <param name="PaidAt">Organiser-only UTC instant when the participant was marked paid; <see langword="null"/> when unpaid, for plain members, or for free matches.</param>
 public sealed record ParticipantView(
     Guid SquadMembershipId,
     string DisplayName,
     bool IsGuest,
-    int RosterPosition);
+    int RosterPosition,
+    bool? IsPaid = null,
+    DateTimeOffset? PaidAt = null);

@@ -19,6 +19,8 @@ namespace PitchMate.Application.Matches.Abstractions;
 /// <param name="RecordedResult">The recorded result, or <see langword="null"/>.</param>
 /// <param name="StartedAt">The kickoff instant, or <see langword="null"/>.</param>
 /// <param name="CompletedAt">The completion instant, or <see langword="null"/>.</param>
+/// <param name="TotalCost">Optional total match cost, or <see langword="null"/> when free.</param>
+/// <param name="Currency">Currency code for <paramref name="TotalCost"/>.</param>
 public sealed record MatchDetailProjection(
     Guid MatchId,
     Guid SquadId,
@@ -29,4 +31,6 @@ public sealed record MatchDetailProjection(
     IReadOnlyList<ParticipantView> Participants,
     RecordedResultView? RecordedResult,
     DateTimeOffset? StartedAt,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    decimal? TotalCost = null,
+    CurrencyCode Currency = CurrencyCode.GBP);

@@ -177,12 +177,34 @@ describe('CreateMatchScreen', () => {
       {
         location: 'Riverside 5s',
         candidateDays: [instantOf(TOMORROW.date, '19:00'), instantOf(LATER.date, '10:00')],
+        totalCost: null,
+        currency: undefined,
       },
       expect.any(AbortSignal),
     );
     expect(await screen.findByTestId('location')).toHaveProperty(
       'textContent',
       matchPath(SQUAD_ID, MATCH_ID),
+    );
+  });
+
+  it('sends optional match cost and currency when entered', async () => {
+    const api = renderScreen();
+
+    await fillValidDraft();
+    await userEvent.type(screen.getByLabelText('Total match cost'), '60.50');
+    await userEvent.selectOptions(screen.getByLabelText('Currency'), 'EUR');
+    await userEvent.click(screen.getByRole('button', { name: SUBMIT_DRAFT_LABEL }));
+
+    expect(api.createDraft).toHaveBeenCalledWith(
+      SQUAD_ID,
+      {
+        location: 'Riverside 5s',
+        candidateDays: [instantOf(TOMORROW.date, '19:00')],
+        totalCost: 60.5,
+        currency: 'EUR',
+      },
+      expect.any(AbortSignal),
     );
   });
 

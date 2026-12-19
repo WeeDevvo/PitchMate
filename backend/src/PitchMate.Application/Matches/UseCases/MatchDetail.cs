@@ -41,6 +41,10 @@ namespace PitchMate.Application.Matches.UseCases;
 /// their behalf. Present on every detail: filled for an owner or admin while the match is gathering
 /// availability, and empty otherwise, so the read's audience and window match the write's.
 /// </param>
+/// <param name="Cost">The match cost breakdown visible to all active members when priced; otherwise an explicit <see langword="null"/>.</param>
+/// <param name="PaymentSummary">Organiser-only collected vs. outstanding summary when priced; otherwise an explicit <see langword="null"/>.</param>
+/// <param name="CallerIsPaid">Whether the calling participant has been marked paid when the match is priced; otherwise an explicit <see langword="null"/>.</param>
+/// <param name="CallerPaidAt">The UTC instant when the calling participant was marked paid; otherwise an explicit <see langword="null"/>.</param>
 public sealed record MatchDetail(
     Guid MatchId,
     Guid SquadId,
@@ -55,4 +59,8 @@ public sealed record MatchDetail(
     RecordedResultView? RecordedResult,
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
-    IReadOnlyList<GuestAvailabilityView> GuestAvailability);
+    IReadOnlyList<GuestAvailabilityView> GuestAvailability,
+    MatchCostView? Cost = null,
+    MatchPaymentSummaryView? PaymentSummary = null,
+    bool? CallerIsPaid = null,
+    DateTimeOffset? CallerPaidAt = null);

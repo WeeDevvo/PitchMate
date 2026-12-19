@@ -32,4 +32,12 @@ internal sealed class MatchDetailRow
     public bool? ParticipantIsGuest { get; set; }
 
     public int? ParticipantRosterPosition { get; set; }
+
+    public decimal? TotalCost { get; set; }
+
+    public int Currency { get; set; }
+
+    public bool? ParticipantIsPaid { get; set; }
+
+    public DateTimeOffset? ParticipantPaidAt { get; set; }
 }

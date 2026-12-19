@@ -40,6 +40,12 @@ internal sealed class MatchParticipantConfiguration : IEntityTypeConfiguration<M
         builder.Property(participant => participant.RosterPosition)
             .IsRequired();
 
+        builder.Property(participant => participant.IsPaid)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(participant => participant.PaidAt);
+
         // A membership appears at most once per match (Requirement 7.4).
         builder.HasIndex(participant => new { participant.MatchId, participant.SquadMembershipId })
             .IsUnique();

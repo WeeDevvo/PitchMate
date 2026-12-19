@@ -121,7 +121,39 @@ describe('writes', () => {
     expect(requests[0]).toEqual({
       method: 'POST',
       url: `${BASE_URL}/squads/${SQUAD_ID}/matches`,
-      body: { location: 'Riverside', candidateDays: [DAY_ISO[0]], matchId: null },
+      body: {
+        location: 'Riverside',
+        candidateDays: [DAY_ISO[0]],
+        matchId: null,
+        totalCost: null,
+        currency: null,
+      },
+    });
+  });
+
+  it('updates match cost and toggles participant payment status', async () => {
+    const { api, requests } = harness(() => json({ matchId: MATCH_ID }));
+
+    expect(
+      await api.updateMatchCost(MATCH_ID, {
+        totalCost: 60,
+        currency: 'GBP',
+      }),
+    ).toEqual({ kind: 'success', value: undefined });
+    expect(requests[0]).toEqual({
+      method: 'PUT',
+      url: `${BASE_URL}/matches/${MATCH_ID}/cost`,
+      body: { totalCost: 60, currency: 'GBP' },
+    });
+
+    expect(await api.setParticipantPaymentStatus(MATCH_ID, SQUAD_ID, true)).toEqual({
+      kind: 'success',
+      value: undefined,
+    });
+    expect(requests[1]).toEqual({
+      method: 'PUT',
+      url: `${BASE_URL}/matches/${MATCH_ID}/participants/${SQUAD_ID}/payment`,
+      body: { isPaid: true },
     });
   });
 

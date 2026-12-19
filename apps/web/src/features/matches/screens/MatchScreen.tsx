@@ -38,6 +38,7 @@ import { CompletePanel } from '../components/CompletePanel';
 import { LiveScorePanel } from '../components/LiveScorePanel';
 import { ConfirmPanel } from '../components/ConfirmPanel';
 import { MatchActionsPanel } from '../components/MatchActionsPanel';
+import { MatchCostPanel } from '../components/MatchCostPanel';
 import { ParticipantsPanel } from '../components/ParticipantsPanel';
 import { ResultForm } from '../components/ResultForm';
 import { ResultSummary } from '../components/ResultSummary';
@@ -376,6 +377,16 @@ export function MatchScreen({ api }: MatchScreenProps): ReactElement {
           ) : null}
         </>
       )}
+
+      <MatchCostPanel
+        match={match}
+        organiser={organiser}
+        updateCost={(command, signal) => api.updateMatchCost(matchId, command, signal)}
+        setPaymentStatus={(membershipId, isPaid, signal) =>
+          api.setParticipantPaymentStatus(matchId, membershipId, isPaid, signal)
+        }
+        onSettled={reloadDetail}
+      />
 
       {organiser ? (
         <MatchActionsPanel
