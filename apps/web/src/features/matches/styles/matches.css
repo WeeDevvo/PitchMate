@@ -1095,7 +1095,9 @@
 .matches-payment-switch {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--pm-space-1);
+  min-width: 6.25rem;
   min-height: var(--matches-touch-target);
   padding: 0 var(--pm-space-3);
   border: 1.5px solid var(--pm-border-control);
