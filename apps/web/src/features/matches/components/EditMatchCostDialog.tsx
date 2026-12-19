@@ -1,7 +1,7 @@
 /**
- * Dialog for organisers to add, update, or clear a match's optional pitch cost
- * and plain-text payment notes. Clearing a priced match that already has paid
- * participants displays a clear warning that all paid statuses will reset.
+ * Dialog for organisers to add, update, or clear a match's optional pitch cost.
+ * Clearing a priced match that already has paid participants displays a clear
+ * warning that all paid statuses will reset.
  */
 import { useId, useState, type FormEvent, type ReactElement } from 'react';
 
@@ -10,9 +10,7 @@ import type { CallResult, UpdateMatchCostCommand } from '../api/matchesApi';
 import {
   CURRENCY_OPTIONS,
   DEFAULT_CURRENCY,
-  PAYMENT_NOTES_MAX_LENGTH,
   parseCostInput,
-  validatePaymentNotes,
   type CostInputProblem,
 } from '../lib/matchCost';
 import {
@@ -24,8 +22,6 @@ import {
   MATCH_COST_CURRENCY_LABEL,
   MATCH_COST_FREE_HINT,
   MATCH_COST_LABEL,
-  PAYMENT_NOTES_HINT,
-  PAYMENT_NOTES_LABEL,
   REJECTION_MESSAGES,
   SAVE_COST_LABEL,
   SAVING_COST_LABEL,
@@ -59,15 +55,12 @@ export function EditMatchCostDialog({
   const [currency, setCurrency] = useState<CurrencyCode>(
     currentCost?.currency ?? DEFAULT_CURRENCY,
   );
-  const [notes, setNotes] = useState(currentCost?.paymentNotes ?? '');
   const [costProblem, setCostProblem] = useState<CostInputProblem | null>(null);
-  const [notesProblem, setNotesProblem] = useState<CostInputProblem | null>(null);
   const action = useAction<void>();
 
   const parsedPreview = parseCostInput(costText);
   const willClearPaidPlayers =
     currentCost !== null && paidCount > 0 && parsedPreview.ok && parsedPreview.value === null;
-  const showNotesField = parsedPreview.ok && parsedPreview.value !== null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -79,22 +72,13 @@ export function EditMatchCostDialog({
       return;
     }
 
-    const notesParsed = costParsed.value === null ? { ok: true as const, value: null } : validatePaymentNotes(notes);
-    if (!notesParsed.ok) {
-      setCostProblem(null);
-      setNotesProblem(notesParsed.problem);
-      return;
-    }
-
     setCostProblem(null);
-    setNotesProblem(null);
 
     const outcome = await action.run((signal) =>
       save(
         {
           totalCost: costParsed.value,
           currency: costParsed.value === null ? DEFAULT_CURRENCY : currency,
-          paymentNotes: notesParsed.value,
         },
         signal,
       ),
@@ -153,18 +137,6 @@ export function EditMatchCostDialog({
             onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
           />
         </div>
-
-        {showNotesField ? (
-          <TextField
-            label={PAYMENT_NOTES_LABEL}
-            hint={PAYMENT_NOTES_HINT}
-            autoComplete="off"
-            maxLength={PAYMENT_NOTES_MAX_LENGTH}
-            value={notes}
-            error={notesProblem === null ? null : COST_PROBLEM_MESSAGES[notesProblem]}
-            onChange={(event) => setNotes(event.target.value)}
-          />
-        ) : null}
 
         {willClearPaidPlayers ? (
           <Banner tone="warn" title={COST_CLEAR_RESET_TITLE}>

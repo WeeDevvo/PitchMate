@@ -49,7 +49,6 @@ export interface MatchCost {
   readonly totalCost: number;
   readonly currency: CurrencyCode;
   readonly perPlayerShare: number | null;
-  readonly paymentNotes: string | null;
 }
 
 /** Organiser-only collected vs. outstanding summary. */
@@ -139,18 +138,10 @@ function parseMatchCost(value: unknown): ParseResult<MatchCost> {
   );
   if (!perPlayerShare.ok) return perPlayerShare;
 
-  const paymentNotes = readOptional(
-    readProperty(source, 'paymentNotes'),
-    'paymentNotes',
-    readString,
-  );
-  if (!paymentNotes.ok) return paymentNotes;
-
   return ok({
     totalCost: totalCost.value,
     currency: currency.value,
     perPlayerShare: perPlayerShare.value,
-    paymentNotes: paymentNotes.value,
   });
 }
 

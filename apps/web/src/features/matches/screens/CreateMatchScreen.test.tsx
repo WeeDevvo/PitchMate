@@ -179,7 +179,6 @@ describe('CreateMatchScreen', () => {
         candidateDays: [instantOf(TOMORROW.date, '19:00'), instantOf(LATER.date, '10:00')],
         totalCost: null,
         currency: undefined,
-        paymentNotes: null,
       },
       expect.any(AbortSignal),
     );
@@ -189,13 +188,12 @@ describe('CreateMatchScreen', () => {
     );
   });
 
-  it('sends optional match cost, currency, and payment notes when entered', async () => {
+  it('sends optional match cost and currency when entered', async () => {
     const api = renderScreen();
 
     await fillValidDraft();
     await userEvent.type(screen.getByLabelText('Total match cost'), '60.50');
     await userEvent.selectOptions(screen.getByLabelText('Currency'), 'EUR');
-    await userEvent.type(screen.getByLabelText('Payment notes (optional)'), 'IBAN ref: Pitch 2');
     await userEvent.click(screen.getByRole('button', { name: SUBMIT_DRAFT_LABEL }));
 
     expect(api.createDraft).toHaveBeenCalledWith(
@@ -205,7 +203,6 @@ describe('CreateMatchScreen', () => {
         candidateDays: [instantOf(TOMORROW.date, '19:00')],
         totalCost: 60.5,
         currency: 'EUR',
-        paymentNotes: 'IBAN ref: Pitch 2',
       },
       expect.any(AbortSignal),
     );

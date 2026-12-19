@@ -4,7 +4,7 @@
  */
 import { CANDIDATE_DAY_MAX_COUNT, LOCATION_MAX_LENGTH, type DraftProblem } from './matchDays';
 import type { RejectionReason } from './callOutcome';
-import { MATCH_COST_MAX, PAYMENT_NOTES_MAX_LENGTH, type CostInputProblem } from './matchCost';
+import { MATCH_COST_MAX, type CostInputProblem } from './matchCost';
 import {
   ROLL_MAX_PARTICIPANTS,
   ROLL_MIN_PARTICIPANTS,
@@ -594,9 +594,6 @@ export const MATCH_COST_HEADING = 'Pitch cost & payments';
 export const MATCH_COST_FREE_HINT = 'Leave blank or enter 0 if the pitch is free.';
 export const MATCH_COST_LABEL = 'Total match cost';
 export const MATCH_COST_CURRENCY_LABEL = 'Currency';
-export const PAYMENT_NOTES_LABEL = 'Payment notes (optional)';
-export const PAYMENT_NOTES_HINT =
-  'Visible to squad members as plain text (e.g. bank transfer, Monzo, or Revolut details). Do not enter card numbers or PINs. No payments are processed in PitchMate.';
 export const ADD_COST_LABEL = 'Add pitch cost';
 export const EDIT_COST_LABEL = 'Edit cost';
 export const EDIT_COST_DIALOG_TITLE = 'Match cost';
@@ -620,7 +617,6 @@ export const COST_PROBLEM_MESSAGES: Readonly<Record<CostInputProblem, string>> =
   'cost-negative': 'Match cost cannot be negative.',
   'cost-too-high': `Match cost must be at most ${MATCH_COST_MAX.toLocaleString('en-GB')}.`,
   'cost-precision': 'Use at most 2 decimal places.',
-  'notes-too-long': `Keep payment notes to ${PAYMENT_NOTES_MAX_LENGTH} characters or fewer.`,
 };
 
 export function perPlayerShareCaption(playerCount: number): string {
@@ -629,7 +625,7 @@ export function perPlayerShareCaption(playerCount: number): string {
 
 export function clearCostWarning(paidCount: number): string {
   const players = paidCount === 1 ? '1 player is' : `${paidCount} players are`;
-  return `${players} currently marked as Paid. Saving a blank or zero cost will clear the notes and reset everyone to Unpaid.`;
+  return `${players} currently marked as Paid. Saving a blank or zero cost will reset everyone to Unpaid.`;
 }
 
 export function paymentSummaryText(

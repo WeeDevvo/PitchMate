@@ -79,10 +79,6 @@ internal sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
             .IsRequired()
             .HasDefaultValue(CurrencyCode.GBP);
 
-        // Optional plain-text payment instructions supplied by the organiser.
-        builder.Property(match => match.PaymentNotes)
-            .HasMaxLength(MatchCost.PaymentNotesMaxLength);
-
         // Candidate days as a jsonb array of instants; distinctness is enforced by the aggregate
         // (Requirement 1.5, 16.3). Read/written through the backing field.
         builder.Property(match => match.CandidateDays)

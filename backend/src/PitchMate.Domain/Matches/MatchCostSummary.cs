@@ -8,7 +8,6 @@ namespace PitchMate.Domain.Matches;
 /// <param name="TotalCost">The total pitch fee configured for the match.</param>
 /// <param name="Currency">The currency code for all monetary amounts.</param>
 /// <param name="PerPlayerShare">The rounded share per participant, or <see langword="null"/> when no participants are confirmed yet.</param>
-/// <param name="PaymentNotes">Optional plain-text organiser payment notes.</param>
 /// <param name="CollectedAmount">The clamped amount considered collected from paid participants.</param>
 /// <param name="OutstandingAmount">The remaining balance (<c>TotalCost - CollectedAmount</c>).</param>
 /// <param name="PaidCount">The number of participants marked paid.</param>
@@ -17,7 +16,6 @@ public sealed record MatchCostSummary(
     decimal TotalCost,
     CurrencyCode Currency,
     decimal? PerPlayerShare,
-    string? PaymentNotes,
     decimal CollectedAmount,
     decimal OutstandingAmount,
     int PaidCount,
@@ -28,13 +26,11 @@ public sealed record MatchCostSummary(
     /// </summary>
     /// <param name="totalCost">Total configured cost (must be strictly positive).</param>
     /// <param name="currency">Currency of <paramref name="totalCost"/>.</param>
-    /// <param name="paymentNotes">Optional plain-text notes.</param>
     /// <param name="participantCount">Total number of playing participants (guests included).</param>
     /// <param name="paidCount">Number of participants currently marked paid.</param>
     public static MatchCostSummary Compute(
         decimal totalCost,
         CurrencyCode currency,
-        string? paymentNotes,
         int participantCount,
         int paidCount)
     {
@@ -49,7 +45,6 @@ public sealed record MatchCostSummary(
                 totalCost,
                 currency,
                 PerPlayerShare: null,
-                paymentNotes,
                 CollectedAmount: 0m,
                 OutstandingAmount: totalCost,
                 PaidCount: 0,
@@ -68,7 +63,6 @@ public sealed record MatchCostSummary(
             totalCost,
             currency,
             perPlayerShare,
-            paymentNotes,
             collectedAmount,
             outstandingAmount,
             paidCount,

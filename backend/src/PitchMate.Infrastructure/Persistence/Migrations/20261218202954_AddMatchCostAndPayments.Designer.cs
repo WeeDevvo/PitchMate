@@ -595,11 +595,6 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("location");
 
-                    b.Property<string>("PaymentNotes")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("payment_notes");
-
                     b.Property<string>("RecordedResult")
                         .HasColumnType("jsonb")
                         .HasColumnName("recorded_result");

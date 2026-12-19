@@ -187,8 +187,7 @@ public static class MatchEndpoints
                 request.CandidateDays ?? [],
                 request.MatchId,
                 request.TotalCost,
-                request.Currency,
-                request.PaymentNotes);
+                request.Currency);
             return ToHttpResult(await handler.HandleAsync(command, ct));
         })
             .RequireAuthorization()
@@ -723,7 +722,7 @@ public static class MatchEndpoints
             }
 
             var command = new UpdateMatchCostCommand(
-                userId, matchId, request.TotalCost, request.Currency, request.PaymentNotes);
+                userId, matchId, request.TotalCost, request.Currency);
             return ToHttpResult(await handler.HandleAsync(command, ct));
         })
             .RequireAuthorization()

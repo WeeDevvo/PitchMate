@@ -54,14 +54,12 @@ export interface CreateDraftCommand {
   readonly candidateDays: readonly string[];
   readonly totalCost?: number | null;
   readonly currency?: CurrencyCode;
-  readonly paymentNotes?: string | null;
 }
 
 /** The body of a match cost update or clear (`null` / `0` = free). */
 export interface UpdateMatchCostCommand {
   readonly totalCost: number | null;
   readonly currency?: CurrencyCode;
-  readonly paymentNotes?: string | null;
 }
 
 const SQUADS_PATH = '/squads';
@@ -371,7 +369,6 @@ export function createMatchesApi({ apiClient }: MatchesApiDependencies): Matches
         matchId: null,
         totalCost: command.totalCost ?? null,
         currency: command.currency ?? null,
-        paymentNotes: command.paymentNotes ?? null,
       };
 
       return call(
@@ -657,7 +654,6 @@ export function createMatchesApi({ apiClient }: MatchesApiDependencies): Matches
       const body: Schemas['UpdateMatchCostRequest'] = {
         totalCost: command.totalCost,
         currency: command.currency ?? null,
-        paymentNotes: command.paymentNotes ?? null,
       };
       return call(
         (callSignal): ClientCall<'UpdateMatchCost'> =>

@@ -21,7 +21,6 @@ namespace PitchMate.Application.Matches.Abstractions;
 /// <param name="CompletedAt">The completion instant, or <see langword="null"/>.</param>
 /// <param name="TotalCost">Optional total match cost, or <see langword="null"/> when free.</param>
 /// <param name="Currency">Currency code for <paramref name="TotalCost"/>.</param>
-/// <param name="PaymentNotes">Optional plain-text payment instructions.</param>
 public sealed record MatchDetailProjection(
     Guid MatchId,
     Guid SquadId,
@@ -34,5 +33,4 @@ public sealed record MatchDetailProjection(
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
     decimal? TotalCost = null,
-    CurrencyCode Currency = CurrencyCode.GBP,
-    string? PaymentNotes = null);
+    CurrencyCode Currency = CurrencyCode.GBP);

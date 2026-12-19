@@ -23,7 +23,6 @@ public class MatchCostSummaryPropertyTests
                 MatchCostSummary summary = MatchCostSummary.Compute(
                     input.Total,
                     CurrencyCode.GBP,
-                    paymentNotes: null,
                     input.Participants,
                     input.Paid);
 

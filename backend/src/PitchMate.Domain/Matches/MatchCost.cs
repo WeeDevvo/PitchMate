@@ -1,22 +1,18 @@
 namespace PitchMate.Domain.Matches;
 
 /// <summary>
-/// Validated optional cost configuration for a match (total pitch fee, currency, and plain-text
-/// organiser payment notes). Used purely for in-app transparency and manual payment reconciliation.
+/// Validated optional cost configuration for a match (total pitch fee and currency).
+/// Used purely for in-app transparency and manual payment reconciliation.
 /// </summary>
 public sealed record MatchCost
 {
     /// <summary>Maximum allowed total match cost.</summary>
     public const decimal MaxAmount = 10_000.00m;
 
-    /// <summary>Maximum trimmed character length of optional organiser payment notes.</summary>
-    public const int PaymentNotesMaxLength = 500;
-
-    private MatchCost(decimal totalAmount, CurrencyCode currency, string? paymentNotes)
+    private MatchCost(decimal totalAmount, CurrencyCode currency)
     {
         TotalAmount = totalAmount;
         Currency = currency;
-        PaymentNotes = paymentNotes;
     }
 
     /// <summary>The total match cost (strictly positive, at most two decimal places).</summary>
@@ -25,15 +21,11 @@ public sealed record MatchCost
     /// <summary>The currency of <see cref="TotalAmount"/>.</summary>
     public CurrencyCode Currency { get; }
 
-    /// <summary>Optional trimmed plain-text payment notes supplied by the organiser, or <see langword="null"/>.</summary>
-    public string? PaymentNotes { get; }
-
     /// <summary>
     /// Validates and constructs a <see cref="MatchCost"/>. Rejects non-positive amounts, amounts above
-    /// <see cref="MaxAmount"/>, values with more than two decimal places, undefined currencies, and
-    /// notes exceeding <see cref="PaymentNotesMaxLength"/> characters after trimming.
+    /// <see cref="MaxAmount"/>, values with more than two decimal places, and undefined currencies.
     /// </summary>
-    public static Result<MatchCost> Create(decimal totalAmount, CurrencyCode currency, string? paymentNotes)
+    public static Result<MatchCost> Create(decimal totalAmount, CurrencyCode currency)
     {
         if (totalAmount <= 0m || totalAmount > MaxAmount)
         {
@@ -56,14 +48,6 @@ public sealed record MatchCost
                 "Match currency is not supported."));
         }
 
-        string? trimmedNotes = string.IsNullOrWhiteSpace(paymentNotes) ? null : paymentNotes.Trim();
-        if (trimmedNotes is not null && trimmedNotes.Length > PaymentNotesMaxLength)
-        {
-            return Result<MatchCost>.Fail(new MatchError(
-                MatchErrorCode.ValidationFailed,
-                $"Payment notes must be at most {PaymentNotesMaxLength} characters after trimming."));
-        }
-
-        return Result<MatchCost>.Ok(new MatchCost(totalAmount, currency, trimmedNotes));
+        return Result<MatchCost>.Ok(new MatchCost(totalAmount, currency));
     }
 }

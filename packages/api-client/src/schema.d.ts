@@ -1325,7 +1325,6 @@ export interface components {
             /** Format: double */
             totalCost?: null | number | string;
             currency?: null | components["schemas"]["CurrencyCode"];
-            paymentNotes?: null | string;
         };
         CreateMatchDraftResult: {
             /** Format: uuid */
@@ -1505,7 +1504,6 @@ export interface components {
             currency: components["schemas"]["CurrencyCode"];
             /** Format: double */
             perPlayerShare: null | number | string;
-            paymentNotes: null | string;
         };
         MatchDetail: {
             /** Format: uuid */
@@ -1969,7 +1967,6 @@ export interface components {
             /** Format: double */
             totalCost: null | number | string;
             currency: null | components["schemas"]["CurrencyCode"];
-            paymentNotes: null | string;
         };
         UpdateMatchCostResult: {
             /** Format: uuid */
@@ -1977,7 +1974,6 @@ export interface components {
             /** Format: double */
             totalCost: null | number | string;
             currency: components["schemas"]["CurrencyCode"];
-            paymentNotes: null | string;
         };
         UserDataExport: {
             displayName: string;

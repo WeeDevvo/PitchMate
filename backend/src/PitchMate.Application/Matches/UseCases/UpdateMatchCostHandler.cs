@@ -65,7 +65,7 @@ public sealed class UpdateMatchCostHandler
             return Result<UpdateMatchCostResult>.Fail(gate.Error!);
         }
 
-        Result updated = match.UpdateCost(command.TotalCost, command.Currency, command.PaymentNotes);
+        Result updated = match.UpdateCost(command.TotalCost, command.Currency);
         if (!updated.IsSuccess)
         {
             return Result<UpdateMatchCostResult>.Fail(updated.Error!);
@@ -76,7 +76,6 @@ public sealed class UpdateMatchCostHandler
         return Result<UpdateMatchCostResult>.Ok(new UpdateMatchCostResult(
             match.Id,
             match.TotalCost,
-            match.Currency,
-            match.PaymentNotes));
+            match.Currency));
     }
 }

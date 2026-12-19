@@ -124,8 +124,7 @@ public sealed class CreateMatchDraftHandler
             command.CandidateDays ?? [],
             _clock.GetUtcNow(),
             command.TotalCost,
-            command.Currency,
-            command.PaymentNotes);
+            command.Currency);
         if (!created.IsSuccess)
         {
             return Result<CreateMatchDraftResult>.Fail(created.Error!);

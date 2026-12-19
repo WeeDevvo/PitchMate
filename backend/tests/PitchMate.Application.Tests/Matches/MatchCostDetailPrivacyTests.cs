@@ -33,7 +33,6 @@ public sealed class MatchCostDetailPrivacyTests
         Assert.NotNull(detail.Cost);
         Assert.Equal(60m, detail.Cost!.TotalCost);
         Assert.Equal(30m, detail.Cost.PerPlayerShare);
-        Assert.Equal("Monzo ref", detail.Cost.PaymentNotes);
 
         Assert.NotNull(detail.PaymentSummary);
         Assert.Equal(30m, detail.PaymentSummary!.CollectedAmount);
@@ -118,8 +117,7 @@ public sealed class MatchCostDetailPrivacyTests
             StartedAt: Now.AddDays(1),
             CompletedAt: Now.AddDays(1).AddHours(1),
             TotalCost: totalCost,
-            Currency: CurrencyCode.GBP,
-            PaymentNotes: totalCost is not null ? "Monzo ref" : null);
+            Currency: CurrencyCode.GBP);
 
     private static GetMatchDetailHandler BuildHandler(MatchDetailProjection projection, SquadMembership acting) =>
         new(

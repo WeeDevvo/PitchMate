@@ -21,7 +21,6 @@ function pricedMatch() {
       totalCost: 20,
       currency: 'GBP',
       perPlayerShare: 10,
-      paymentNotes: 'Monzo ref: Pitch 2',
     },
     paymentSummary: {
       collectedAmount: 10,
@@ -77,7 +76,7 @@ describe('MatchCostPanel', () => {
     expect(screen.getByRole('button', { name: ADD_COST_LABEL })).toBeInTheDocument();
   });
 
-  it('shows plain members cost, share, notes, and own badge only (no checklist or summary)', () => {
+  it('shows plain members cost, share, and own badge only (no checklist or summary)', () => {
     const match = {
       ...pricedMatch(),
       paymentSummary: null,
@@ -97,7 +96,6 @@ describe('MatchCostPanel', () => {
 
     expect(screen.getByText('£20.00')).toBeInTheDocument();
     expect(screen.getByText('£10.00 · 2 players')).toBeInTheDocument();
-    expect(screen.getByText('Monzo ref: Pitch 2')).toBeInTheDocument();
     expect(screen.getByText('Unpaid')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: COST_CHECKLIST_HEADING })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: EDIT_COST_LABEL })).not.toBeInTheDocument();
@@ -150,7 +148,7 @@ describe('MatchCostPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: SAVE_COST_LABEL }));
     await waitFor(() => {
       expect(updateCost).toHaveBeenCalledWith(
-        { totalCost: null, currency: 'GBP', paymentNotes: null },
+        { totalCost: null, currency: 'GBP' },
         expect.any(AbortSignal),
       );
     });

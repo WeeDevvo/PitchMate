@@ -14,14 +14,13 @@ public class MatchCostTests
     private static readonly Guid SquadId = Guid.NewGuid();
 
     [Fact]
-    public void MatchCost_Create_AcceptsValidInputAndTrimsNotes()
+    public void MatchCost_Create_AcceptsValidInput()
     {
-        Result<MatchCost> result = MatchCost.Create(60.50m, CurrencyCode.EUR, "  Bank ref: Match 1  ");
+        Result<MatchCost> result = MatchCost.Create(60.50m, CurrencyCode.EUR);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(60.50m, result.Value!.TotalAmount);
         Assert.Equal(CurrencyCode.EUR, result.Value.Currency);
-        Assert.Equal("Bank ref: Match 1", result.Value.PaymentNotes);
     }
 
     [Theory]
@@ -31,32 +30,28 @@ public class MatchCostTests
     [InlineData(12.345)]
     public void MatchCost_Create_RejectsInvalidAmounts(decimal amount)
     {
-        Result<MatchCost> result = MatchCost.Create(amount, CurrencyCode.GBP, null);
+        Result<MatchCost> result = MatchCost.Create(amount, CurrencyCode.GBP);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(MatchErrorCode.ValidationFailed, result.Error!.Code);
     }
 
     [Fact]
-    public void MatchCost_Create_RejectsInvalidCurrencyAndLongNotes()
+    public void MatchCost_Create_RejectsInvalidCurrency()
     {
-        Result<MatchCost> badCurrency = MatchCost.Create(50m, (CurrencyCode)99, null);
+        Result<MatchCost> badCurrency = MatchCost.Create(50m, (CurrencyCode)99);
         Assert.False(badCurrency.IsSuccess);
         Assert.Equal(MatchErrorCode.ValidationFailed, badCurrency.Error!.Code);
-
-        string longNotes = new('x', MatchCost.PaymentNotesMaxLength + 1);
-        Result<MatchCost> badNotes = MatchCost.Create(50m, CurrencyCode.GBP, longNotes);
-        Assert.False(badNotes.IsSuccess);
-        Assert.Equal(MatchErrorCode.ValidationFailed, badNotes.Error!.Code);
     }
 
     [Fact]
-    public void MatchCost_Create_WhitespaceNotesBecomesNull()
+    public void MatchCost_Create_AcceptsMaxAmount()
     {
-        Result<MatchCost> result = MatchCost.Create(MatchCost.MaxAmount, CurrencyCode.USD, "   \t  ");
+        Result<MatchCost> result = MatchCost.Create(MatchCost.MaxAmount, CurrencyCode.USD);
 
         Assert.True(result.IsSuccess);
-        Assert.Null(result.Value!.PaymentNotes);
+        Assert.Equal(MatchCost.MaxAmount, result.Value!.TotalAmount);
+        Assert.Equal(CurrencyCode.USD, result.Value.Currency);
     }
 
     [Fact]
@@ -65,7 +60,6 @@ public class MatchCostTests
         Match matchNull = Match.CreateDraft(Guid.NewGuid(), SquadId, "Pitch 1", [MatchDay], Now).Value!;
         Assert.Null(matchNull.TotalCost);
         Assert.Equal(CurrencyCode.GBP, matchNull.Currency);
-        Assert.Null(matchNull.PaymentNotes);
 
         Match matchZero = Match.CreateDraft(
             Guid.NewGuid(),
@@ -74,11 +68,9 @@ public class MatchCostTests
             [MatchDay],
             Now,
             totalCost: 0m,
-            currency: CurrencyCode.EUR,
-            paymentNotes: "Should be cleared").Value!;
+            currency: CurrencyCode.EUR).Value!;
         Assert.Null(matchZero.TotalCost);
         Assert.Equal(CurrencyCode.GBP, matchZero.Currency);
-        Assert.Null(matchZero.PaymentNotes);
     }
 
     [Fact]
@@ -91,12 +83,10 @@ public class MatchCostTests
             [MatchDay],
             Now,
             totalCost: 60m,
-            currency: CurrencyCode.GBP,
-            paymentNotes: "Pay Sam via Monzo").Value!;
+            currency: CurrencyCode.GBP).Value!;
 
         Assert.Equal(60m, match.TotalCost);
         Assert.Equal(CurrencyCode.GBP, match.Currency);
-        Assert.Equal("Pay Sam via Monzo", match.PaymentNotes);
     }
 
     [Fact]
@@ -118,16 +108,15 @@ public class MatchCostTests
     {
         Match cancelled = Match.CreateDraft(Guid.NewGuid(), SquadId, "Pitch", [MatchDay], Now).Value!;
         Assert.True(cancelled.Cancel().IsSuccess);
-        Result refused = cancelled.UpdateCost(40m, CurrencyCode.GBP, "ref");
+        Result refused = cancelled.UpdateCost(40m, CurrencyCode.GBP);
         Assert.False(refused.IsSuccess);
         Assert.Equal(MatchErrorCode.InvalidState, refused.Error!.Code);
 
         (Match completed, _) = CompletedMatch(totalCost: 50m);
-        Result updated = completed.UpdateCost(60m, CurrencyCode.EUR, "Updated notes");
+        Result updated = completed.UpdateCost(60m, CurrencyCode.EUR);
         Assert.True(updated.IsSuccess);
         Assert.Equal(60m, completed.TotalCost);
         Assert.Equal(CurrencyCode.EUR, completed.Currency);
-        Assert.Equal("Updated notes", completed.PaymentNotes);
     }
 
     [Fact]
@@ -139,11 +128,10 @@ public class MatchCostTests
         Assert.True(match.SetParticipantPaymentStatus(players[0].Id, true, paidTime).IsSuccess);
         Assert.True(match.SetParticipantPaymentStatus(players[1].Id, true, paidTime).IsSuccess);
 
-        Result cleared = match.UpdateCost(null, null, "ignored");
+        Result cleared = match.UpdateCost(null, null);
         Assert.True(cleared.IsSuccess);
         Assert.Null(match.TotalCost);
         Assert.Equal(CurrencyCode.GBP, match.Currency);
-        Assert.Null(match.PaymentNotes);
         Assert.All(match.Participants, p =>
         {
             Assert.False(p.IsPaid);

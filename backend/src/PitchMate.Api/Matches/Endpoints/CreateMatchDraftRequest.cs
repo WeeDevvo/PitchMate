@@ -13,11 +13,9 @@ namespace PitchMate.Api.Matches.Endpoints;
 /// <param name="MatchId">An optional client-supplied GUID v7 identity, or <see langword="null"/> to generate one.</param>
 /// <param name="TotalCost">Optional total pitch cost for in-app cost splitting; <see langword="null"/> or <c>0</c> for a free match.</param>
 /// <param name="Currency">Optional currency code; defaults to <see cref="PitchMate.Domain.Matches.CurrencyCode.GBP"/>.</param>
-/// <param name="PaymentNotes">Optional plain-text payment instructions visible to squad members.</param>
 public sealed record CreateMatchDraftRequest(
     string? Location,
     IReadOnlyList<DateTimeOffset>? CandidateDays,
     Guid? MatchId,
     decimal? TotalCost = null,
-    PitchMate.Domain.Matches.CurrencyCode? Currency = null,
-    string? PaymentNotes = null);
+    PitchMate.Domain.Matches.CurrencyCode? Currency = null);

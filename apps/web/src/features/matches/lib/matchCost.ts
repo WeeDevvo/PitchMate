@@ -6,15 +6,13 @@
 import type { CurrencyCode } from './wireEnums';
 
 export const MATCH_COST_MAX = 10_000;
-export const PAYMENT_NOTES_MAX_LENGTH = 500;
 export const DEFAULT_CURRENCY: CurrencyCode = 'GBP';
 
 export type CostInputProblem =
   | 'cost-invalid'
   | 'cost-negative'
   | 'cost-too-high'
-  | 'cost-precision'
-  | 'notes-too-long';
+  | 'cost-precision';
 
 export const CURRENCY_OPTIONS: readonly { readonly value: CurrencyCode; readonly label: string }[] = [
   { value: 'GBP', label: 'GBP (£)' },
@@ -74,20 +72,6 @@ export function parseCostInput(
   }
 
   return { ok: true, value: numeric };
-}
-
-/** Validate optional plain-text payment notes. */
-export function validatePaymentNotes(
-  raw: string,
-): { readonly ok: true; readonly value: string | null } | { readonly ok: false; readonly problem: CostInputProblem } {
-  const trimmed = raw.trim();
-  if (trimmed === '') {
-    return { ok: true, value: null };
-  }
-  if (trimmed.length > PAYMENT_NOTES_MAX_LENGTH) {
-    return { ok: false, problem: 'notes-too-long' };
-  }
-  return { ok: true, value: trimmed };
 }
 
 /** Whether a match state permits toggling individual participants paid/unpaid. */

@@ -31,13 +31,6 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: 1);
 
-            migrationBuilder.AddColumn<string>(
-                name: "payment_notes",
-                table: "match",
-                type: "character varying(500)",
-                maxLength: 500,
-                nullable: true);
-
             migrationBuilder.AddColumn<decimal>(
                 name: "total_cost",
                 table: "match",
@@ -67,10 +60,6 @@ namespace PitchMate.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropColumn(
                 name: "currency",
-                table: "match");
-
-            migrationBuilder.DropColumn(
-                name: "payment_notes",
                 table: "match");
 
             migrationBuilder.DropColumn(

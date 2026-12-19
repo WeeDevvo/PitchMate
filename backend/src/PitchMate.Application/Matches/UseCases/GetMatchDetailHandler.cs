@@ -106,15 +106,13 @@ public sealed class GetMatchDetailHandler
             MatchCostSummary summary = MatchCostSummary.Compute(
                 totalCost,
                 projection.Currency,
-                projection.PaymentNotes,
                 projection.Participants.Count,
                 paidCount);
 
             costView = new MatchCostView(
                 summary.TotalCost,
                 summary.Currency,
-                summary.PerPlayerShare,
-                summary.PaymentNotes);
+                summary.PerPlayerShare);
 
             paymentSummary = isOrganiser
                 ? new MatchPaymentSummaryView(

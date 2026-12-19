@@ -8596,12 +8596,6 @@
                 "$ref": "#/components/schemas/CurrencyCode"
               }
             ]
-          },
-          "paymentNotes": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -9248,8 +9242,7 @@
         "required": [
           "totalCost",
           "currency",
-          "perPlayerShare",
-          "paymentNotes"
+          "perPlayerShare"
         ],
         "type": "object",
         "properties": {
@@ -9272,12 +9265,6 @@
               "string"
             ],
             "format": "double"
-          },
-          "paymentNotes": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -11201,8 +11188,7 @@
       "UpdateMatchCostRequest": {
         "required": [
           "totalCost",
-          "currency",
-          "paymentNotes"
+          "currency"
         ],
         "type": "object",
         "properties": {
@@ -11224,12 +11210,6 @@
                 "$ref": "#/components/schemas/CurrencyCode"
               }
             ]
-          },
-          "paymentNotes": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -11237,8 +11217,7 @@
         "required": [
           "matchId",
           "totalCost",
-          "currency",
-          "paymentNotes"
+          "currency"
         ],
         "type": "object",
         "properties": {
@@ -11257,12 +11236,6 @@
           },
           "currency": {
             "$ref": "#/components/schemas/CurrencyCode"
-          },
-          "paymentNotes": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },

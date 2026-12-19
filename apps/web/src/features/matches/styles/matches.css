@@ -1042,17 +1042,6 @@
   align-items: center;
 }
 
-.matches-cost__notes {
-  margin: 0;
-  padding: var(--pm-space-3) var(--pm-space-4);
-  border-radius: var(--pm-radius-md);
-  background: var(--pm-surface-raised);
-  color: var(--pm-text-primary);
-  font-size: 14px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .matches-cost__admin {
   display: flex;
   flex-direction: column;

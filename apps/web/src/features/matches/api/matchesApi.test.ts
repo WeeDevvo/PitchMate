@@ -127,7 +127,6 @@ describe('writes', () => {
         matchId: null,
         totalCost: null,
         currency: null,
-        paymentNotes: null,
       },
     });
   });
@@ -139,13 +138,12 @@ describe('writes', () => {
       await api.updateMatchCost(MATCH_ID, {
         totalCost: 60,
         currency: 'GBP',
-        paymentNotes: 'Monzo ref',
       }),
     ).toEqual({ kind: 'success', value: undefined });
     expect(requests[0]).toEqual({
       method: 'PUT',
       url: `${BASE_URL}/matches/${MATCH_ID}/cost`,
-      body: { totalCost: 60, currency: 'GBP', paymentNotes: 'Monzo ref' },
+      body: { totalCost: 60, currency: 'GBP' },
     });
 
     expect(await api.setParticipantPaymentStatus(MATCH_ID, SQUAD_ID, true)).toEqual({

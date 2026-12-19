@@ -38,8 +38,7 @@ internal static class MatchDetailReferenceOracle
             match.State is MatchState.InProgress or MatchState.Completed ? match.StartedAt : null,
             match.State == MatchState.Completed ? match.CompletedAt : null,
             match.TotalCost,
-            match.Currency,
-            match.PaymentNotes);
+            match.Currency);
     }
 
     /// <summary>The caller's availability the detail must report for one membership.</summary>
@@ -68,7 +67,6 @@ internal static class MatchDetailReferenceOracle
         Assert.Equal(expected.CompletedAt, actual.CompletedAt);
         Assert.Equal(expected.TotalCost, actual.TotalCost);
         Assert.Equal(expected.Currency, actual.Currency);
-        Assert.Equal(expected.PaymentNotes, actual.PaymentNotes);
         AssertResultAgrees(expected.RecordedResult, actual.RecordedResult);
     }
 
@@ -85,7 +83,7 @@ internal static class MatchDetailReferenceOracle
             new MatchDetailProjection(
                 actual.MatchId, actual.SquadId, actual.State, actual.Location, actual.CandidateDays,
                 actual.ConfirmedDay, actual.Participants, actual.RecordedResult, actual.StartedAt, actual.CompletedAt,
-                actual.Cost?.TotalCost, actual.Cost?.Currency ?? CurrencyCode.GBP, actual.Cost?.PaymentNotes));
+                actual.Cost?.TotalCost, actual.Cost?.Currency ?? CurrencyCode.GBP));
 
         Assert.Equal(actual.Participants.Count, actual.ParticipantCount);
         Assert.Equal(expectedCaller.HasStoredResponse, actual.CallerAvailability.HasStoredResponse);

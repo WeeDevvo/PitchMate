@@ -2,8 +2,8 @@
  * Match cost transparency and manual payment tracking panel.
  *
  * - Free match: hidden for plain members; organisers see a quiet button to add a cost (unless cancelled).
- * - Priced match (all active members): total cost, server-calculated per-player share, plain-text
- *   payment notes (never clickable links/triggers), and the caller's own Paid / Unpaid badge if playing.
+ * - Priced match (all active members): total cost, server-calculated per-player share,
+ *   and the caller's own Paid / Unpaid badge if playing.
  * - Priced match (organisers only): Edit cost action, collected vs. outstanding summary with progress
  *   bar, and an accessible per-participant Paid / Unpaid switch checklist with single-flight protection
  *   and polite live-region announcements.
@@ -173,10 +173,6 @@ export function MatchCostPanel({
           </div>
         ) : null}
       </dl>
-
-      {cost.paymentNotes === null ? null : (
-        <p className="matches-cost__notes">{cost.paymentNotes}</p>
-      )}
 
       {organiser && paymentSummary !== null ? (
         <div className="matches-cost__admin">

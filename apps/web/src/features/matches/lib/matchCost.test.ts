@@ -4,7 +4,6 @@ import {
   formatMoney,
   parseCostInput,
   paymentTrackingActiveForState,
-  validatePaymentNotes,
 } from './matchCost';
 
 describe('matchCost helpers', () => {
@@ -32,12 +31,6 @@ describe('matchCost helpers', () => {
     expect(parseCostInput('abc')).toEqual({ ok: false, problem: 'cost-invalid' });
     expect(parseCostInput('10000.01')).toEqual({ ok: false, problem: 'cost-too-high' });
     expect(parseCostInput('10.123')).toEqual({ ok: false, problem: 'cost-precision' });
-  });
-
-  it('validates and trims optional payment notes', () => {
-    expect(validatePaymentNotes('   ')).toEqual({ ok: true, value: null });
-    expect(validatePaymentNotes('  Monzo @sam  ')).toEqual({ ok: true, value: 'Monzo @sam' });
-    expect(validatePaymentNotes('x'.repeat(501))).toEqual({ ok: false, problem: 'notes-too-long' });
   });
 
   it('enables payment tracking checklist only from Confirmed through Completed', () => {

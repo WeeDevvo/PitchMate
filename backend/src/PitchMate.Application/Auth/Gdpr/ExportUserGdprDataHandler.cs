@@ -200,7 +200,6 @@ public sealed class ExportUserGdprDataHandler(
                     MatchCostSummary costSummary = MatchCostSummary.Compute(
                         totalCost,
                         match.Currency,
-                        match.PaymentNotes,
                         match.Participants.Count,
                         match.Participants.Count(p => p.IsPaid));
 

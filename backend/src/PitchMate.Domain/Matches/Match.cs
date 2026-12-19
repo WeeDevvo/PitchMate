@@ -65,8 +65,7 @@ public sealed class Match : BaseEntity
         string location,
         IEnumerable<CandidateDay> candidateDays,
         decimal? totalCost = null,
-        CurrencyCode currency = CurrencyCode.GBP,
-        string? paymentNotes = null)
+        CurrencyCode currency = CurrencyCode.GBP)
         : base(id)
     {
         SquadId = squadId;
@@ -74,7 +73,6 @@ public sealed class Match : BaseEntity
         State = MatchState.GatheringAvailability;
         TotalCost = totalCost;
         Currency = currency;
-        PaymentNotes = paymentNotes;
         _candidateDays.AddRange(candidateDays);
     }
 
@@ -165,12 +163,6 @@ public sealed class Match : BaseEntity
     public CurrencyCode Currency { get; private set; } = CurrencyCode.GBP;
 
     /// <summary>
-    /// Optional trimmed plain-text payment instructions supplied by an organiser (e.g. bank transfer
-    /// reference), or <see langword="null"/> when absent or when the match has no cost.
-    /// </summary>
-    public string? PaymentNotes { get; private set; }
-
-    /// <summary>
     /// Creates a match draft in <see cref="MatchState.GatheringAvailability"/> for
     /// <paramref name="squadId"/> (Requirement 1.1, 2.2). The draft is created only when every
     /// validation rule holds; on any failure a validation error is returned and no match is
@@ -199,8 +191,7 @@ public sealed class Match : BaseEntity
         IReadOnlyList<DateTimeOffset> candidateDays,
         DateTimeOffset nowUtc,
         decimal? totalCost = null,
-        CurrencyCode? currency = null,
-        string? paymentNotes = null)
+        CurrencyCode? currency = null)
     {
         var trimmed = location?.Trim() ?? string.Empty;
         if (trimmed.Length < LocationMinLength || trimmed.Length > LocationMaxLength)
@@ -240,7 +231,7 @@ public sealed class Match : BaseEntity
             days.Add(candidate);
         }
 
-        Result<MatchCost?> costResult = ValidateCostConfiguration(totalCost, currency, paymentNotes);
+        Result<MatchCost?> costResult = ValidateCostConfiguration(totalCost, currency);
         if (!costResult.IsSuccess)
         {
             return Result<Match>.Fail(costResult.Error!);
@@ -253,8 +244,7 @@ public sealed class Match : BaseEntity
             trimmed,
             days,
             cost?.TotalAmount,
-            cost?.Currency ?? CurrencyCode.GBP,
-            cost?.PaymentNotes));
+            cost?.Currency ?? CurrencyCode.GBP));
     }
 
     /// <summary>
@@ -1283,12 +1273,11 @@ public sealed class Match : BaseEntity
     /// Sets, updates, or clears the optional cost configuration for this match. Permitted in every
     /// lifecycle state except <see cref="MatchState.Cancelled"/> so organisers can record or adjust
     /// fees without affecting sporting immutability. Clearing the cost to <see langword="null"/> or
-    /// <c>0</c> removes payment notes and resets all participant payment statuses to unpaid.
+    /// <c>0</c> resets all participant payment statuses to unpaid.
     /// </summary>
     /// <param name="totalCost">The new total cost, or <see langword="null"/> / <c>0</c> to mark the match free.</param>
     /// <param name="currency">The currency code (defaults to <see cref="CurrencyCode.GBP"/> when omitted).</param>
-    /// <param name="paymentNotes">Optional plain-text payment instructions (cleared when the match is free).</param>
-    public Result UpdateCost(decimal? totalCost, CurrencyCode? currency, string? paymentNotes)
+    public Result UpdateCost(decimal? totalCost, CurrencyCode? currency)
     {
         if (State == MatchState.Cancelled)
         {
@@ -1297,7 +1286,7 @@ public sealed class Match : BaseEntity
                 $"Cannot update match cost when match is {State}."));
         }
 
-        Result<MatchCost?> costResult = ValidateCostConfiguration(totalCost, currency, paymentNotes);
+        Result<MatchCost?> costResult = ValidateCostConfiguration(totalCost, currency);
         if (!costResult.IsSuccess)
         {
             return Result.Fail(costResult.Error!);
@@ -1308,7 +1297,6 @@ public sealed class Match : BaseEntity
         {
             TotalCost = null;
             Currency = CurrencyCode.GBP;
-            PaymentNotes = null;
 
             foreach (MatchParticipant participant in _participants)
             {
@@ -1320,7 +1308,6 @@ public sealed class Match : BaseEntity
 
         TotalCost = cost.TotalAmount;
         Currency = cost.Currency;
-        PaymentNotes = cost.PaymentNotes;
         return Result.Ok();
     }
 
@@ -1368,8 +1355,7 @@ public sealed class Match : BaseEntity
 
     private static Result<MatchCost?> ValidateCostConfiguration(
         decimal? totalCost,
-        CurrencyCode? currency,
-        string? paymentNotes)
+        CurrencyCode? currency)
     {
         if (totalCost is < 0m)
         {
@@ -1390,7 +1376,7 @@ public sealed class Match : BaseEntity
             return Result<MatchCost?>.Ok(null);
         }
 
-        Result<MatchCost> created = MatchCost.Create(totalCost.Value, currency ?? CurrencyCode.GBP, paymentNotes);
+        Result<MatchCost> created = MatchCost.Create(totalCost.Value, currency ?? CurrencyCode.GBP);
         return created.IsSuccess
             ? Result<MatchCost?>.Ok(created.Value)
             : Result<MatchCost?>.Fail(created.Error!);

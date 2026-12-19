@@ -37,8 +37,6 @@ internal sealed class MatchDetailRow
 
     public int Currency { get; set; }
 
-    public string? PaymentNotes { get; set; }
-
     public bool? ParticipantIsPaid { get; set; }
 
     public DateTimeOffset? ParticipantPaidAt { get; set; }

@@ -81,8 +81,7 @@ internal sealed class EfMatchDetailSource(PitchMateDbContext db) : IMatchDetailS
             state is MatchState.InProgress or MatchState.Completed ? header.StartedAt : null,
             state == MatchState.Completed ? header.CompletedAt : null,
             header.TotalCost,
-            currency,
-            header.PaymentNotes);
+            currency);
     }
 
     private static RecordedResultView ToRecordedResultView(MatchResult result) =>
@@ -119,7 +118,6 @@ internal sealed class EfMatchDetailSource(PitchMateDbContext db) : IMatchDetailS
                     m."{{{match.Column(nameof(Match.CompletedAt))}}}"           AS completed_at,
                     m."{{{match.Column(nameof(Match.TotalCost))}}}"             AS total_cost,
                     m."{{{match.Column(nameof(Match.Currency))}}}"              AS currency,
-                    m."{{{match.Column(nameof(Match.PaymentNotes))}}}"          AS payment_notes,
                     m."{{{match.Column(nameof(Match.CandidateDays))}}}"::text   AS candidate_days_json,
                     m."{{{match.Column(nameof(Match.RecordedResult))}}}"::text  AS recorded_result_json,
                     p."{{{participant.Column(nameof(MatchParticipant.SquadMembershipId))}}}" AS participant_membership_id,

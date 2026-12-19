@@ -42,9 +42,7 @@ import { CANDIDATE_DAY_MAX_COUNT, LOCATION_MAX_LENGTH, type DraftProblem } from 
 import {
   CURRENCY_OPTIONS,
   DEFAULT_CURRENCY,
-  PAYMENT_NOTES_MAX_LENGTH,
   parseCostInput,
-  validatePaymentNotes,
   type CostInputProblem,
 } from '../lib/matchCost';
 import { isOrganiser } from '../lib/matchState';
@@ -71,8 +69,6 @@ import {
   MATCH_FLOW_STEPS,
   MATCH_FLOW_STEPS_LABEL,
   NOT_AN_ORGANISER_STATEMENT,
-  PAYMENT_NOTES_HINT,
-  PAYMENT_NOTES_LABEL,
   PICK_A_TIME_LABEL,
   REJECTION_MESSAGES,
   STEP_DONE_LABEL,
@@ -100,10 +96,9 @@ interface Problems {
   readonly location: DraftProblem | null;
   readonly days: DraftProblem | null;
   readonly cost: CostInputProblem | null;
-  readonly notes: CostInputProblem | null;
 }
 
-const NO_PROBLEMS: Problems = { location: null, days: null, cost: null, notes: null };
+const NO_PROBLEMS: Problems = { location: null, days: null, cost: null };
 
 const TIME_OPTIONS: readonly SelectOption[] = [
   { value: '', label: PICK_A_TIME_LABEL },
@@ -134,7 +129,6 @@ export function CreateMatchScreen({
   const [nextId, setNextId] = useState(0);
   const [costText, setCostText] = useState('');
   const [currency, setCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY);
-  const [paymentNotes, setPaymentNotes] = useState('');
   const [problems, setProblems] = useState<Problems>(NO_PROBLEMS);
   const submit = useAction<string>();
 
@@ -186,17 +180,12 @@ export function CreateMatchScreen({
 
     const validation = validateSlots(location, slots, now());
     const costParsed = parseCostInput(costText);
-    const notesParsed =
-      costParsed.ok && costParsed.value !== null
-        ? validatePaymentNotes(paymentNotes)
-        : { ok: true as const, value: null };
 
-    if (!validation.ok || !costParsed.ok || !notesParsed.ok) {
+    if (!validation.ok || !costParsed.ok) {
       setProblems({
         location: validation.ok ? null : validation.locationProblem,
         days: validation.ok ? null : validation.daysProblem,
         cost: costParsed.ok ? null : costParsed.problem,
-        notes: notesParsed.ok ? null : notesParsed.problem,
       });
       return;
     }
@@ -211,7 +200,6 @@ export function CreateMatchScreen({
           candidateDays: validation.candidateDays,
           totalCost: costParsed.value,
           currency: costParsed.value === null ? undefined : currency,
-          paymentNotes: notesParsed.value,
         },
         signal,
       ),
@@ -362,20 +350,6 @@ export function CreateMatchScreen({
               onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
             />
           </div>
-          {(() => {
-            const preview = parseCostInput(costText);
-            return preview.ok && preview.value !== null ? (
-              <TextField
-                label={PAYMENT_NOTES_LABEL}
-                hint={PAYMENT_NOTES_HINT}
-                autoComplete="off"
-                maxLength={PAYMENT_NOTES_MAX_LENGTH}
-                value={paymentNotes}
-                error={problems.notes === null ? null : COST_PROBLEM_MESSAGES[problems.notes]}
-                onChange={(event) => setPaymentNotes(event.target.value)}
-              />
-            ) : null;
-          })()}
         </fieldset>
 
         {submitError === null ? null : <Banner tone="error">{submitError}</Banner>}

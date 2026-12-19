@@ -148,7 +148,6 @@ describe.each(THEMES)('in the %s theme', (theme) => {
               totalCost: 10,
               currency: 'GBP',
               perPlayerShare: 10,
-              paymentNotes: 'Bank ref: Match',
             },
             paymentSummary: {
               collectedAmount: 10,

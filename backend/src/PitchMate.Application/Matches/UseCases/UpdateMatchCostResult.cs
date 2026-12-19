@@ -8,5 +8,4 @@ namespace PitchMate.Application.Matches.UseCases;
 public sealed record UpdateMatchCostResult(
     Guid MatchId,
     decimal? TotalCost,
-    CurrencyCode Currency,
-    string? PaymentNotes);
+    CurrencyCode Currency);

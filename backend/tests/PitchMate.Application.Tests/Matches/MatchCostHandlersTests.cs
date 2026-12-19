@@ -27,13 +27,12 @@ public sealed class MatchCostHandlersTests
         Fixture f = Fixture.Create(SquadRole.Owner, totalCost: null);
 
         MatchResult setResult = await f.UpdateCostHandler.HandleAsync(
-            new UpdateMatchCostCommand(f.ActingUserId, f.Match.Id, 60.00m, CurrencyCode.EUR, "  IBAN ref  "),
+            new UpdateMatchCostCommand(f.ActingUserId, f.Match.Id, 60.00m, CurrencyCode.EUR),
             CancellationToken.None);
 
         Assert.True(setResult.IsSuccess);
         Assert.Equal(60.00m, setResult.Value!.TotalCost);
         Assert.Equal(CurrencyCode.EUR, setResult.Value.Currency);
-        Assert.Equal("IBAN ref", setResult.Value.PaymentNotes);
         Assert.Equal(1, f.UnitOfWork.SaveCount);
 
         // Mark a player paid, then clear cost -> paid flag resets.
@@ -44,12 +43,11 @@ public sealed class MatchCostHandlersTests
         Assert.True(f.Match.Participants.Single(p => p.SquadMembershipId == f.Player.Id).IsPaid);
 
         MatchResult cleared = await f.UpdateCostHandler.HandleAsync(
-            new UpdateMatchCostCommand(f.ActingUserId, f.Match.Id, null, null, null),
+            new UpdateMatchCostCommand(f.ActingUserId, f.Match.Id, null, null),
             CancellationToken.None);
         Assert.True(cleared.IsSuccess);
         Assert.Null(cleared.Value!.TotalCost);
         Assert.Equal(CurrencyCode.GBP, cleared.Value.Currency);
-        Assert.Null(cleared.Value.PaymentNotes);
         Assert.False(f.Match.Participants.Single(p => p.SquadMembershipId == f.Player.Id).IsPaid);
         Assert.Equal(3, f.UnitOfWork.SaveCount);
     }
@@ -59,7 +57,7 @@ public sealed class MatchCostHandlersTests
     {
         Fixture memberFixture = Fixture.Create(SquadRole.Member, totalCost: null);
         MatchResult memberDenied = await memberFixture.UpdateCostHandler.HandleAsync(
-            new UpdateMatchCostCommand(memberFixture.ActingUserId, memberFixture.Match.Id, 50m, CurrencyCode.GBP, null),
+            new UpdateMatchCostCommand(memberFixture.ActingUserId, memberFixture.Match.Id, 50m, CurrencyCode.GBP),
             CancellationToken.None);
         Assert.False(memberDenied.IsSuccess);
         Assert.Equal(MatchErrorCode.Unauthorized, memberDenied.Error!.Code);
@@ -67,14 +65,14 @@ public sealed class MatchCostHandlersTests
 
         Fixture deletingFixture = Fixture.Create(SquadRole.Owner, totalCost: null, pendingDeletion: true);
         MatchResult deletingDenied = await deletingFixture.UpdateCostHandler.HandleAsync(
-            new UpdateMatchCostCommand(deletingFixture.ActingUserId, deletingFixture.Match.Id, 50m, CurrencyCode.GBP, null),
+            new UpdateMatchCostCommand(deletingFixture.ActingUserId, deletingFixture.Match.Id, 50m, CurrencyCode.GBP),
             CancellationToken.None);
         Assert.False(deletingDenied.IsSuccess);
         Assert.Equal(MatchErrorCode.Unauthorized, deletingDenied.Error!.Code);
         Assert.Equal(0, deletingFixture.UnitOfWork.SaveCount);
 
         MatchResult missingDenied = await memberFixture.UpdateCostHandler.HandleAsync(
-            new UpdateMatchCostCommand(memberFixture.ActingUserId, Guid.NewGuid(), 50m, CurrencyCode.GBP, null),
+            new UpdateMatchCostCommand(memberFixture.ActingUserId, Guid.NewGuid(), 50m, CurrencyCode.GBP),
             CancellationToken.None);
         Assert.False(missingDenied.IsSuccess);
         Assert.Equal(MatchErrorCode.Unauthorized, missingDenied.Error!.Code);
@@ -134,10 +132,10 @@ public sealed class MatchCostHandlersTests
 
         Assert.Equal(
             MatchErrorCode.ValidationFailed,
-            (await f.UpdateCostHandler.HandleAsync(new UpdateMatchCostCommand(Guid.Empty, f.Match.Id, 10m, null, null), CancellationToken.None)).Error!.Code);
+            (await f.UpdateCostHandler.HandleAsync(new UpdateMatchCostCommand(Guid.Empty, f.Match.Id, 10m, null), CancellationToken.None)).Error!.Code);
         Assert.Equal(
             MatchErrorCode.ValidationFailed,
-            (await f.UpdateCostHandler.HandleAsync(new UpdateMatchCostCommand(f.ActingUserId, Guid.Empty, 10m, null, null), CancellationToken.None)).Error!.Code);
+            (await f.UpdateCostHandler.HandleAsync(new UpdateMatchCostCommand(f.ActingUserId, Guid.Empty, 10m, null), CancellationToken.None)).Error!.Code);
         Assert.Equal(
             MatchErrorCode.ValidationFailed,
             (await f.SetPaymentHandler.HandleAsync(new SetParticipantPaymentStatusCommand(f.ActingUserId, f.Match.Id, Guid.Empty, true), CancellationToken.None)).Error!.Code);
