@@ -54,6 +54,10 @@ public sealed class MatchDetailEndpointIntegrationTests : IClassFixture<RoutingA
         "startedAt",
         "completedAt",
         "guestAvailability",
+        "cost",
+        "paymentSummary",
+        "callerIsPaid",
+        "callerPaidAt",
     ];
 
     private readonly RoutingApiFactory _factory;
@@ -115,6 +119,10 @@ public sealed class MatchDetailEndpointIntegrationTests : IClassFixture<RoutingA
         Assert.Equal(JsonValueKind.Null, detail.GetProperty("recordedResult").ValueKind);
         Assert.Equal(JsonValueKind.Null, detail.GetProperty("startedAt").ValueKind);
         Assert.Equal(JsonValueKind.Null, detail.GetProperty("completedAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("cost").ValueKind);
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("paymentSummary").ValueKind);
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("callerIsPaid").ValueKind);
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("callerPaidAt").ValueKind);
 
         // The caller stored a response marking no day: both members present, true and empty.
         JsonElement caller = detail.GetProperty("callerAvailability");
