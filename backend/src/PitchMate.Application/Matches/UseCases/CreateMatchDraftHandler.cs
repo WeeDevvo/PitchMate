@@ -122,7 +122,9 @@ public sealed class CreateMatchDraftHandler
             command.SquadId,
             command.Location ?? string.Empty,
             command.CandidateDays ?? [],
-            _clock.GetUtcNow());
+            _clock.GetUtcNow(),
+            command.TotalCost,
+            command.Currency);
         if (!created.IsSuccess)
         {
             return Result<CreateMatchDraftResult>.Fail(created.Error!);

@@ -1016,3 +1016,101 @@
 .matches-keeper-option__meta {
   margin-left: auto;
 }
+
+/* Match cost & manual payment tracking -------------------------------- */
+
+.matches-cost-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-3);
+}
+
+.matches-cost-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  gap: var(--pm-space-3);
+  align-items: start;
+}
+
+@media (max-width: 479.98px) {
+  .matches-cost-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.matches-cost__facts {
+  align-items: center;
+}
+
+.matches-cost__admin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-3);
+  padding-top: var(--pm-space-3);
+  border-top: var(--matches-border-width) solid var(--pm-border-subtle);
+}
+
+.matches-cost__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+}
+
+.matches-cost__summary-text {
+  margin: 0;
+  font-weight: 700;
+  color: var(--pm-text-primary);
+}
+
+.matches-cost__progress {
+  height: 8px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-surface-hover);
+  overflow: hidden;
+}
+
+.matches-cost__progress-fill {
+  height: 100%;
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-accent-fill);
+}
+
+.matches-cost__checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+}
+
+.matches-payment-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pm-space-1);
+  min-width: 6.25rem;
+  min-height: var(--matches-touch-target);
+  padding: 0 var(--pm-space-3);
+  border: 1.5px solid var(--pm-border-control);
+  border-radius: var(--pm-radius-pill);
+  background: var(--pm-result-draw-subtle);
+  color: var(--pm-result-draw-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.matches-payment-switch[aria-checked='true'] {
+  border-color: var(--pm-accent-text);
+  background: var(--pm-result-win-subtle);
+  color: var(--pm-result-win-text);
+}
+
+.matches-payment-switch[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.matches-payment-switch:focus-visible {
+  outline: var(--matches-focus-width) solid var(--pm-focus-ring);
+  outline-offset: var(--matches-focus-offset);
+}

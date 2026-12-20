@@ -59,12 +59,20 @@ public sealed class Match : BaseEntity
         Location = string.Empty;
     }
 
-    private Match(Guid id, Guid squadId, string location, IEnumerable<CandidateDay> candidateDays)
+    private Match(
+        Guid id,
+        Guid squadId,
+        string location,
+        IEnumerable<CandidateDay> candidateDays,
+        decimal? totalCost = null,
+        CurrencyCode currency = CurrencyCode.GBP)
         : base(id)
     {
         SquadId = squadId;
         Location = location;
         State = MatchState.GatheringAvailability;
+        TotalCost = totalCost;
+        Currency = currency;
         _candidateDays.AddRange(candidateDays);
     }
 
@@ -144,6 +152,17 @@ public sealed class Match : BaseEntity
     public DateTimeOffset? CompletedAt { get; private set; }
 
     /// <summary>
+    /// The optional total pitch fee configured for this match, or <see langword="null"/> when the
+    /// match is free. Used strictly for in-app cost splitting and manual payment tracking.
+    /// </summary>
+    public decimal? TotalCost { get; private set; }
+
+    /// <summary>
+    /// The currency for <see cref="TotalCost"/>. Defaults to <see cref="CurrencyCode.GBP"/>.
+    /// </summary>
+    public CurrencyCode Currency { get; private set; } = CurrencyCode.GBP;
+
+    /// <summary>
     /// Creates a match draft in <see cref="MatchState.GatheringAvailability"/> for
     /// <paramref name="squadId"/> (Requirement 1.1, 2.2). The draft is created only when every
     /// validation rule holds; on any failure a validation error is returned and no match is
@@ -170,7 +189,9 @@ public sealed class Match : BaseEntity
         Guid squadId,
         string location,
         IReadOnlyList<DateTimeOffset> candidateDays,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        decimal? totalCost = null,
+        CurrencyCode? currency = null)
     {
         var trimmed = location?.Trim() ?? string.Empty;
         if (trimmed.Length < LocationMinLength || trimmed.Length > LocationMaxLength)
@@ -210,7 +231,20 @@ public sealed class Match : BaseEntity
             days.Add(candidate);
         }
 
-        return Result<Match>.Ok(new Match(id, squadId, trimmed, days));
+        Result<MatchCost?> costResult = ValidateCostConfiguration(totalCost, currency);
+        if (!costResult.IsSuccess)
+        {
+            return Result<Match>.Fail(costResult.Error!);
+        }
+
+        MatchCost? cost = costResult.Value;
+        return Result<Match>.Ok(new Match(
+            id,
+            squadId,
+            trimmed,
+            days,
+            cost?.TotalAmount,
+            cost?.Currency ?? CurrencyCode.GBP));
     }
 
     /// <summary>
@@ -1233,6 +1267,119 @@ public sealed class Match : BaseEntity
 
         State = MatchState.Cancelled;
         return Result.Ok();
+    }
+
+    /// <summary>
+    /// Sets, updates, or clears the optional cost configuration for this match. Permitted in every
+    /// lifecycle state except <see cref="MatchState.Cancelled"/> so organisers can record or adjust
+    /// fees without affecting sporting immutability. Clearing the cost to <see langword="null"/> or
+    /// <c>0</c> resets all participant payment statuses to unpaid.
+    /// </summary>
+    /// <param name="totalCost">The new total cost, or <see langword="null"/> / <c>0</c> to mark the match free.</param>
+    /// <param name="currency">The currency code (defaults to <see cref="CurrencyCode.GBP"/> when omitted).</param>
+    public Result UpdateCost(decimal? totalCost, CurrencyCode? currency)
+    {
+        if (State == MatchState.Cancelled)
+        {
+            return Result.Fail(new MatchError(
+                MatchErrorCode.InvalidState,
+                $"Cannot update match cost when match is {State}."));
+        }
+
+        Result<MatchCost?> costResult = ValidateCostConfiguration(totalCost, currency);
+        if (!costResult.IsSuccess)
+        {
+            return Result.Fail(costResult.Error!);
+        }
+
+        MatchCost? cost = costResult.Value;
+        if (cost is null)
+        {
+            TotalCost = null;
+            Currency = CurrencyCode.GBP;
+
+            foreach (MatchParticipant participant in _participants)
+            {
+                participant.SetPaid(isPaid: false, paidAt: null);
+            }
+
+            return Result.Ok();
+        }
+
+        TotalCost = cost.TotalAmount;
+        Currency = cost.Currency;
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Manually marks a participating squad membership as paid or unpaid. Permitted in
+    /// <see cref="MatchState.Confirmed"/>, <see cref="MatchState.TeamsRolled"/>,
+    /// <see cref="MatchState.InProgress"/>, and <see cref="MatchState.Completed"/> when the match has
+    /// a configured cost. Repeating the same status is an idempotent no-op.
+    /// </summary>
+    /// <param name="squadMembershipId">The participating membership to update.</param>
+    /// <param name="isPaid"><see langword="true"/> to mark paid; <see langword="false"/> to mark unpaid.</param>
+    /// <param name="nowUtc">The current UTC instant stamped when marking paid.</param>
+    public Result SetParticipantPaymentStatus(Guid squadMembershipId, bool isPaid, DateTimeOffset nowUtc)
+    {
+        if (State is MatchState.GatheringAvailability or MatchState.Cancelled)
+        {
+            return Result.Fail(new MatchError(
+                MatchErrorCode.InvalidState,
+                $"Cannot update payment status when match is {State}."));
+        }
+
+        if (TotalCost is null)
+        {
+            return Result.Fail(new MatchError(
+                MatchErrorCode.InvalidState,
+                "Cannot update payment status for a match without a cost."));
+        }
+
+        MatchParticipant? participant = _participants.Find(p => p.SquadMembershipId == squadMembershipId);
+        if (participant is null)
+        {
+            return Result.Fail(new MatchError(
+                MatchErrorCode.NotAParticipant,
+                "The specified membership is not a participant of this match."));
+        }
+
+        if (participant.IsPaid == isPaid)
+        {
+            return Result.Ok();
+        }
+
+        participant.SetPaid(isPaid, nowUtc);
+        return Result.Ok();
+    }
+
+    private static Result<MatchCost?> ValidateCostConfiguration(
+        decimal? totalCost,
+        CurrencyCode? currency)
+    {
+        if (totalCost is < 0m)
+        {
+            return Result<MatchCost?>.Fail(new MatchError(
+                MatchErrorCode.ValidationFailed,
+                $"Match cost must be greater than 0 and at most {MatchCost.MaxAmount:0.00}."));
+        }
+
+        if (totalCost is null or 0m)
+        {
+            if (currency.HasValue && !Enum.IsDefined(currency.Value))
+            {
+                return Result<MatchCost?>.Fail(new MatchError(
+                    MatchErrorCode.ValidationFailed,
+                    "Match currency is not supported."));
+            }
+
+            return Result<MatchCost?>.Ok(null);
+        }
+
+        Result<MatchCost> created = MatchCost.Create(totalCost.Value, currency ?? CurrencyCode.GBP);
+        return created.IsSuccess
+            ? Result<MatchCost?>.Ok(created.Value)
+            : Result<MatchCost?>.Fail(created.Error!);
     }
 
     /// <summary>

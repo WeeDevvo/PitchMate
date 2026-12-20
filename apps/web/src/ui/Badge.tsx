@@ -2,7 +2,18 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import './Badge.css';
 
-export type BadgeTone = 'neutral' | 'owner' | 'admin' | 'guest' | 'provisional' | 'info' | 'former' | 'count' | 'live';
+export type BadgeTone =
+  | 'neutral'
+  | 'owner'
+  | 'admin'
+  | 'guest'
+  | 'provisional'
+  | 'info'
+  | 'former'
+  | 'count'
+  | 'live'
+  | 'paid'
+  | 'unpaid';
 
 export interface BadgeProps {
   tone?: BadgeTone;

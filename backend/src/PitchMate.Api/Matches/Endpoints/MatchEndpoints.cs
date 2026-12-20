@@ -52,6 +52,7 @@ public static class MatchEndpoints
         MapDetailEndpoints(matchScoped);
         MapTeamEndpoints(matchScoped);
         MapPlayEndpoints(matchScoped);
+        MapCostEndpoints(matchScoped);
     }
 
     /// <summary>
@@ -180,7 +181,13 @@ public static class MatchEndpoints
             }
 
             var command = new CreateMatchDraftCommand(
-                userId, squadId, request.Location ?? string.Empty, request.CandidateDays ?? [], request.MatchId);
+                userId,
+                squadId,
+                request.Location ?? string.Empty,
+                request.CandidateDays ?? [],
+                request.MatchId,
+                request.TotalCost,
+                request.Currency);
             return ToHttpResult(await handler.HandleAsync(command, ct));
         })
             .RequireAuthorization()
@@ -696,6 +703,53 @@ public static class MatchEndpoints
             .RequireAuthorization()
             .WithName("CancelMatch")
             .Produces<CancelMatchResult>(StatusCodes.Status200OK)
+            .WithMatchProblemResponses();
+    }
+
+    /// <summary>Maps optional in-app match cost editing and manual payment tracking endpoints.</summary>
+    private static void MapCostEndpoints(RouteGroupBuilder group)
+    {
+        group.MapPut("/cost", static async (
+            Guid matchId,
+            UpdateMatchCostRequest request,
+            ClaimsPrincipal principal,
+            UpdateMatchCostHandler handler,
+            CancellationToken ct) =>
+        {
+            if (CallerIdentity.ResolveUserId(principal) is not { } userId)
+            {
+                return MatchErrorResults.Unauthenticated();
+            }
+
+            var command = new UpdateMatchCostCommand(
+                userId, matchId, request.TotalCost, request.Currency);
+            return ToHttpResult(await handler.HandleAsync(command, ct));
+        })
+            .RequireAuthorization()
+            .WithName("UpdateMatchCost")
+            .Produces<UpdateMatchCostResult>(StatusCodes.Status200OK)
+            .WithMatchProblemResponses();
+
+        group.MapPut("/participants/{membershipId:guid}/payment", static async (
+            Guid matchId,
+            Guid membershipId,
+            SetParticipantPaymentStatusRequest request,
+            ClaimsPrincipal principal,
+            SetParticipantPaymentStatusHandler handler,
+            CancellationToken ct) =>
+        {
+            if (CallerIdentity.ResolveUserId(principal) is not { } userId)
+            {
+                return MatchErrorResults.Unauthenticated();
+            }
+
+            var command = new SetParticipantPaymentStatusCommand(
+                userId, matchId, membershipId, request.IsPaid);
+            return ToHttpResult(await handler.HandleAsync(command, ct));
+        })
+            .RequireAuthorization()
+            .WithName("SetParticipantPaymentStatus")
+            .Produces<SetParticipantPaymentStatusResult>(StatusCodes.Status200OK)
             .WithMatchProblemResponses();
     }
 

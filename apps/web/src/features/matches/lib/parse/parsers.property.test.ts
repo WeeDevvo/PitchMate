@@ -63,7 +63,14 @@ describe('parseMatchDetail', () => {
         confirmedDay: '2030-03-04T19:00:00Z',
         participantCount: 1,
         participants: [
-          { squadMembershipId: MATCH_ID, displayName: 'Sam', isGuest: true, rosterPosition: 0 },
+          {
+            squadMembershipId: MATCH_ID,
+            displayName: 'Sam',
+            isGuest: true,
+            rosterPosition: 0,
+            isPaid: null,
+            paidAt: null,
+          },
         ],
       }),
     );
@@ -75,7 +82,14 @@ describe('parseMatchDetail', () => {
         confirmedDayMs: DAY_MS[1],
         participantCount: 1,
         participants: [
-          { membershipId: MATCH_ID, displayName: 'Sam', isGuest: true, rosterPosition: 0 },
+          {
+            membershipId: MATCH_ID,
+            displayName: 'Sam',
+            isGuest: true,
+            rosterPosition: 0,
+            isPaid: null,
+            paidAtMs: null,
+          },
         ],
       }),
     });

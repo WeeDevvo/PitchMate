@@ -39,12 +39,20 @@ import {
   type CandidateSlot,
 } from '../lib/candidateSlots';
 import { CANDIDATE_DAY_MAX_COUNT, LOCATION_MAX_LENGTH, type DraftProblem } from '../lib/matchDays';
+import {
+  CURRENCY_OPTIONS,
+  DEFAULT_CURRENCY,
+  parseCostInput,
+  type CostInputProblem,
+} from '../lib/matchCost';
 import { isOrganiser } from '../lib/matchState';
+import type { CurrencyCode } from '../lib/wireEnums';
 import {
   ADD_TIME_TEXT,
   BACK_TO_SQUAD_LABEL,
   CANDIDATE_DAYS_HINT,
   CANDIDATE_DAYS_LEGEND,
+  COST_PROBLEM_MESSAGES,
   CREATE_MATCH_HEADING,
   DRAFT_PROBLEM_MESSAGES,
   GENERIC_MATCHES_FAILURE,
@@ -54,6 +62,10 @@ import {
   LOCATION_HINT,
   LOCATION_LABEL,
   MATCHES_LOADING_LABEL,
+  MATCH_COST_CURRENCY_LABEL,
+  MATCH_COST_FREE_HINT,
+  MATCH_COST_LABEL,
+  MATCH_COST_SECTION_LEGEND,
   MATCH_FLOW_STEPS,
   MATCH_FLOW_STEPS_LABEL,
   NOT_AN_ORGANISER_STATEMENT,
@@ -83,9 +95,10 @@ export interface CreateMatchScreenProps {
 interface Problems {
   readonly location: DraftProblem | null;
   readonly days: DraftProblem | null;
+  readonly cost: CostInputProblem | null;
 }
 
-const NO_PROBLEMS: Problems = { location: null, days: null };
+const NO_PROBLEMS: Problems = { location: null, days: null, cost: null };
 
 const TIME_OPTIONS: readonly SelectOption[] = [
   { value: '', label: PICK_A_TIME_LABEL },
@@ -114,6 +127,8 @@ export function CreateMatchScreen({
   const [location, setLocation] = useState('');
   const [slots, setSlots] = useState<readonly CandidateSlot[]>([]);
   const [nextId, setNextId] = useState(0);
+  const [costText, setCostText] = useState('');
+  const [currency, setCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY);
   const [problems, setProblems] = useState<Problems>(NO_PROBLEMS);
   const submit = useAction<string>();
 
@@ -164,9 +179,14 @@ export function CreateMatchScreen({
     event.preventDefault();
 
     const validation = validateSlots(location, slots, now());
+    const costParsed = parseCostInput(costText);
 
-    if (!validation.ok) {
-      setProblems({ location: validation.locationProblem, days: validation.daysProblem });
+    if (!validation.ok || !costParsed.ok) {
+      setProblems({
+        location: validation.ok ? null : validation.locationProblem,
+        days: validation.ok ? null : validation.daysProblem,
+        cost: costParsed.ok ? null : costParsed.problem,
+      });
       return;
     }
 
@@ -175,7 +195,12 @@ export function CreateMatchScreen({
     const outcome = await submit.run((signal) =>
       api.createDraft(
         squadId,
-        { location: validation.location, candidateDays: validation.candidateDays },
+        {
+          location: validation.location,
+          candidateDays: validation.candidateDays,
+          totalCost: costParsed.value,
+          currency: costParsed.value === null ? undefined : currency,
+        },
         signal,
       ),
     );
@@ -303,6 +328,28 @@ export function CreateMatchScreen({
               {daysError}
             </p>
           )}
+        </fieldset>
+
+        <fieldset className="create-match__group">
+          <legend className="create-match__legend">{MATCH_COST_SECTION_LEGEND}</legend>
+          <div className="matches-cost-row">
+            <TextField
+              label={MATCH_COST_LABEL}
+              hint={MATCH_COST_FREE_HINT}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0.00"
+              value={costText}
+              error={problems.cost === null ? null : COST_PROBLEM_MESSAGES[problems.cost]}
+              onChange={(event) => setCostText(event.target.value)}
+            />
+            <Select
+              label={MATCH_COST_CURRENCY_LABEL}
+              options={CURRENCY_OPTIONS}
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value as CurrencyCode)}
+            />
+          </div>
         </fieldset>
 
         {submitError === null ? null : <Banner tone="error">{submitError}</Banner>}

@@ -1108,6 +1108,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches/{matchId}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateMatchCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{matchId}/participants/{membershipId}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetParticipantPaymentStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/squads/{squadId}/leaderboard": {
         parameters: {
             query?: never;
@@ -1290,6 +1322,9 @@ export interface components {
             candidateDays: null | string[];
             /** Format: uuid */
             matchId: null | string;
+            /** Format: double */
+            totalCost?: null | number | string;
+            currency?: null | components["schemas"]["CurrencyCode"];
         };
         CreateMatchDraftResult: {
             /** Format: uuid */
@@ -1305,6 +1340,8 @@ export interface components {
             /** Format: uuid */
             ownerMembershipId: string;
         };
+        /** @enum {unknown} */
+        CurrencyCode: "GBP" | "EUR" | "USD" | null;
         DayAvailability: {
             /** Format: date-time */
             day?: string;
@@ -1461,6 +1498,13 @@ export interface components {
             /** Format: int32 */
             markedCount: number | string;
         };
+        MatchCostView: {
+            /** Format: double */
+            totalCost: number | string;
+            currency: components["schemas"]["CurrencyCode"];
+            /** Format: double */
+            perPlayerShare: null | number | string;
+        };
         MatchDetail: {
             /** Format: uuid */
             matchId: string;
@@ -1482,6 +1526,11 @@ export interface components {
             /** Format: date-time */
             completedAt: null | string;
             guestAvailability: components["schemas"]["GuestAvailabilityView"][];
+            cost?: null | components["schemas"]["MatchCostView"];
+            paymentSummary?: null | components["schemas"]["MatchPaymentSummaryView"];
+            callerIsPaid?: null | boolean;
+            /** Format: date-time */
+            callerPaidAt?: null | string;
         };
         MatchEventLogResponse: {
             /** Format: uuid */
@@ -1524,6 +1573,16 @@ export interface components {
             recordedResult: null | components["schemas"]["RecordedResultView"];
             /** Format: date-time */
             completedAt: null | string;
+        };
+        MatchPaymentSummaryView: {
+            /** Format: double */
+            collectedAmount: number | string;
+            /** Format: double */
+            outstandingAmount: number | string;
+            /** Format: int32 */
+            paidCount: number | string;
+            /** Format: int32 */
+            unpaidCount: number | string;
         };
         /** @enum {unknown} */
         MatchState: "GatheringAvailability" | "Confirmed" | "TeamsRolled" | "InProgress" | "Completed" | "Cancelled";
@@ -1586,6 +1645,9 @@ export interface components {
             isGuest: boolean;
             /** Format: int32 */
             rosterPosition: number | string;
+            isPaid?: null | boolean;
+            /** Format: date-time */
+            paidAt?: null | string;
         };
         PendingDeletionSquad: {
             /** Format: uuid */
@@ -1752,6 +1814,18 @@ export interface components {
             feature: components["schemas"]["SquadFeature"];
             enabled: boolean;
         };
+        SetParticipantPaymentStatusRequest: {
+            isPaid: boolean;
+        };
+        SetParticipantPaymentStatusResult: {
+            /** Format: uuid */
+            matchId: string;
+            /** Format: uuid */
+            squadMembershipId: string;
+            isPaid: boolean;
+            /** Format: date-time */
+            paidAt: null | string;
+        };
         SetTeamNameRequest: {
             teamName: null | string;
         };
@@ -1888,6 +1962,18 @@ export interface components {
         UnreadCountResponse: {
             /** Format: int32 */
             count: number | string;
+        };
+        UpdateMatchCostRequest: {
+            /** Format: double */
+            totalCost: null | number | string;
+            currency: null | components["schemas"]["CurrencyCode"];
+        };
+        UpdateMatchCostResult: {
+            /** Format: uuid */
+            matchId: string;
+            /** Format: double */
+            totalCost: null | number | string;
+            currency: components["schemas"]["CurrencyCode"];
         };
         UserDataExport: {
             displayName: string;
@@ -8124,6 +8210,167 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CancelMatchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateMatchCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMatchCostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateMatchCostResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetParticipantPaymentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetParticipantPaymentStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetParticipantPaymentStatusResult"];
                 };
             };
             /** @description Bad Request */

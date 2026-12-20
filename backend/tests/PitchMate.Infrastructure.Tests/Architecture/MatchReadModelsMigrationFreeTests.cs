@@ -32,6 +32,9 @@ public sealed class MatchReadModelsMigrationFreeTests
 
         // The kickoff instant live tracking derives match minutes from (live-tracking recorder).
         "20261103153315_AddMatchStartedAt",
+
+        // Optional match cost splitting and manual payment tracking (#17).
+        "20261218202954_AddMatchCostAndPayments",
     ];
 
     /// <summary>The aggregate's public operations before the chore, pinned so a new one fails by name.</summary>
@@ -54,6 +57,10 @@ public sealed class MatchReadModelsMigrationFreeTests
 
         // Undoing a kickoff made by mistake, while nothing is recorded (undo-match-start).
         "UndoStart",
+
+        // Optional match cost splitting and manual payment tracking (#17).
+        "SetParticipantPaymentStatus",
+        "UpdateCost",
     ];
 
     [Fact]

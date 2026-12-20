@@ -69,4 +69,26 @@ public sealed class MatchParticipant : BaseEntity
     /// position). Used to present participants in a deterministic roster order.
     /// </summary>
     public int RosterPosition { get; private set; }
+
+    /// <summary>
+    /// Whether an organiser has manually marked this participant as having paid their share of the
+    /// match cost. Always <see langword="false"/> for matches without a cost.
+    /// </summary>
+    public bool IsPaid { get; private set; }
+
+    /// <summary>
+    /// The UTC instant when an organiser last marked this participant paid, or <see langword="null"/>
+    /// when unpaid.
+    /// </summary>
+    public DateTimeOffset? PaidAt { get; private set; }
+
+    /// <summary>
+    /// Records the manual payment status for this participant. Called only by the owning
+    /// <see cref="Match"/> aggregate.
+    /// </summary>
+    internal void SetPaid(bool isPaid, DateTimeOffset? paidAt)
+    {
+        IsPaid = isPaid;
+        PaidAt = isPaid ? paidAt : null;
+    }
 }
